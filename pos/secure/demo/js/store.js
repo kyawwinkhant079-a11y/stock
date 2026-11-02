@@ -1,32 +1,60 @@
-class Store {
-    static state = {
-        currentUser: null,
-        activeBranchId: 'b1',
-        cart: [],
-        categories: [
-            { id: 'c1', name: 'Beverages' },
-            { id: 'c2', name: 'Snacks' },
-            { id: 'c3', name: 'Electronics' }
-        ],
-        products: [
-            { id: 'p1', category_id: 'c1', name: 'Coca Cola 330ml', barcode: '885012301', cost_price: 0.50, sale_price: 1.00, stock: 120 },
-            { id: 'p2', category_id: 'c2', name: 'Potato Chips BBQ', barcode: '885012303', cost_price: 0.80, sale_price: 1.50, stock: 45 }
-        ],
-        sales: [],
-        suppliers: [
-            { id: 's1', name: 'Global Foods Co.', contact_person: 'John Smith', phone: '+1 555-0192', email: 'john@globalfoods.com' }
-        ]
-    };
+class StoreManager {
+    constructor() {
+        this.currentUser = JSON.parse(localStorage.getItem('nexus_user') || 'null');
+        this.token = localStorage.getItem('nexus_token') || null;
+        this.currentBranchId = localStorage.getItem('nexus_branch_id') || 'b1';
+        this.cart = [];
+    }
 
-    static init() {
-        const saved = localStorage.getItem('nexuspos_store');
-        if (saved) {
-            try { Store.state = JSON.parse(saved); } catch(e) {}
+    setUser(user, token) {
+        this.currentUser = user;
+        this.token = token;
+        localStorage.setItem('nexus_user', JSON.stringify(user));
+        localStorage.setItem('nexus_token', token);
+    }
+
+    clearUser() {
+        this.currentUser = null;
+        this.token = null;
+        localStorage.removeItem('nexus_user');
+        localStorage.removeItem('nexus_token');
+    }
+
+    setBranch(branchId) {
+        this.currentBranchId = branchId;
+        localStorage.setItem('nexus_branch_id', branchId);
+    }
+
+    addToCart(product) {
+        const existing = this.cart.find(item => item.id === product.id);
+        if (existing) {
+            existing.quantity += 1;
+        } else {
+            this.cart.push({ ...product, quantity: 1 });
         }
     }
 
-    static persist() {
-        localStorage.setItem('nexuspos_store', JSON.stringify(Store.state));
+    updateCartQty(productId, qty) {
+        const item = this.cart.find(i => i.id === productId);
+        if (item) {
+            item.quantity = parseInt(qty) || 0;
+            if (item.quantity <= 0) {
+                this.cart = this.cart.filter(i => i.id !== productId);
+            }
+        }
+    }
+
+    removeFromCart(productId) {
+        this.cart = this.cart.filter(i => i.id !== productId);
+    }
+
+    clearCart() {
+        this.cart = [];
+    }
+
+    getCartTotal() {
+        return this.cart.reduce((sum, item) => sum + (parseFloat(item.unit_price || item.sale_price || 0) * item.quantity), 0);
     }
 }
-Store.init();
+
+const Store = new StoreManager();

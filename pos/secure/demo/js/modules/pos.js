@@ -1,164 +1,204 @@
-class POSModule {
-    static selectedCategory = 'all';
-    static searchQuery = '';
-    static paymentMethod = 'Cash';
-
-    static render(container) {
+const POSModule = {
+    async render(container) {
         container.innerHTML = `
-            <div class="h-full flex flex-col lg:flex-row gap-6">
-                <div class="flex-1 flex flex-col h-full overflow-hidden">
-                    <div class="flex flex-col sm:flex-row gap-3 mb-4">
-                        <div class="relative flex-1">
-                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400"><i class="fa-solid fa-magnifying-glass"></i></span>
-                            <input type="text" id="pos-search" oninput="POSModule.filterSearch(this.value)" placeholder="Search products..." class="w-full pl-10 pr-4 py-2.5 bg-slate-900/70 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-cyan-500">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
+                <!-- Products Catalog -->
+                <div class="lg:col-span-2 flex flex-col space-y-4">
+                    <div class="flex flex-wrap gap-2 items-center justify-between glass-panel p-4 rounded-2xl">
+                        <div class="relative flex-1 min-w-[200px]">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fa-solid fa-magnifying-glass"></i></span>
+                            <input type="text" id="pos-search" placeholder="Search products or scan barcode..." oninput="POSModule.filterProducts(this.value)" class="w-full pl-9 pr-4 py-2 bg-slate-900/60 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-500">
                         </div>
-                        <div id="pos-categories" class="flex gap-2 overflow-x-auto pb-1"></div>
-                    </div>
-                    <div class="flex-1 overflow-y-auto pr-1">
-                        <div id="pos-product-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4"></div>
-                    </div>
-                </div>
-                <div class="w-full lg:w-96 glass-panel rounded-2xl flex flex-col h-auto lg:h-full border border-slate-800 shadow-xl overflow-hidden">
-                    <div class="p-4 border-b border-slate-800 flex justify-between items-center">
-                        <h3 class="font-bold text-sm text-white"><i class="fa-solid fa-cart-shopping text-cyan-400 mr-2"></i> Current Order</h3>
-                        <button onclick="POSModule.clearCart()" class="text-xs text-red-400 hover:text-red-300"><i class="fa-solid fa-trash mr-1"></i> Clear</button>
-                    </div>
-                    <div id="cart-items-list" class="flex-1 overflow-y-auto p-4 space-y-3 divide-y divide-slate-800/40"></div>
-                    <div class="p-4 border-t border-slate-800 bg-slate-900/40 space-y-3">
-                        <div class="space-y-1.5 text-xs text-slate-300">
-                            <div class="flex justify-between"><span>Subtotal</span><span id="cart-subtotal" class="font-semibold text-white">$0.00</span></div>
-                            <div class="flex justify-between items-center">
-                                <span>Discount ($)</span>
-                                <input type="number" id="cart-discount" value="0" min="0" oninput="POSModule.calc()" class="w-20 px-2 py-1 bg-slate-900 border border-slate-700 rounded-lg text-right text-xs text-white">
-                            </div>
-                            <div class="flex justify-between text-sm font-bold text-white pt-2 border-t border-slate-800">
-                                <span>Total</span><span id="cart-total" class="text-cyan-400 text-base">$0.00</span>
-                            </div>
+                        <div id="pos-categories-filter" class="flex gap-1 overflow-x-auto pb-1">
+                            <button onclick="POSModule.filterCategory('all')" class="px-3 py-1.5 bg-cyan-600 text-white rounded-xl text-xs font-medium shrink-0">All</button>
                         </div>
-                        <div class="grid grid-cols-3 gap-2">
-                            <button onclick="POSModule.setPM('Cash')" id="pm-Cash" class="pm-btn py-2 bg-cyan-500 text-slate-950 font-bold text-xs rounded-xl">Cash</button>
-                            <button onclick="POSModule.setPM('KBZPay')" id="pm-KBZPay" class="pm-btn py-2 bg-slate-800 text-slate-300 font-bold text-xs rounded-xl">KBZPay</button>
-                            <button onclick="POSModule.setPM('Card')" id="pm-Card" class="pm-btn py-2 bg-slate-800 text-slate-300 font-bold text-xs rounded-xl">Card</button>
-                        </div>
-                        <button onclick="POSModule.checkout()" class="w-full py-3 bg-gradient-to-r from-cyan-500 to-amber-500 text-slate-950 font-bold text-sm rounded-xl shadow-lg">Complete Checkout</button>
                     </div>
-                </div>
-            </div>`;
-        POSModule.renderProducts();
-        POSModule.renderCategories();
-        POSModule.renderCart();
-    }
 
-    static renderProducts() {
-        const grid = document.getElementById('pos-product-grid');
-        if (!grid) return;
-        grid.innerHTML = Store.state.products.filter(p => {
-            const matchesCat = POSModule.selectedCategory === 'all' || p.category_id === POSModule.selectedCategory;
-            const matchesSearch = p.name.toLowerCase().includes(POSModule.searchQuery.toLowerCase()) || p.barcode.includes(POSModule.searchQuery);
-            return matchesCat && matchesSearch;
-        }).map(p => `
-            <div onclick="POSModule.addToCart('${p.id}')" class="glass-card p-4 rounded-2xl border border-slate-800 hover:border-cyan-500 cursor-pointer transition flex flex-col justify-between group">
-                <div>
-                    <div class="flex justify-between items-start mb-2">
-                        <span class="text-[10px] font-bold px-2 py-0.5 bg-slate-800 text-cyan-400 rounded-lg">Stock: ${p.stock}</span>
-                        <span class="text-xs text-slate-400 font-mono">${p.barcode}</span>
+                    <div id="pos-products-grid" class="grid grid-cols-2 md:grid-cols-3 gap-4 overflow-y-auto max-h-[calc(100vh-220px)] p-1">
+                        <!-- Products loaded dynamically -->
                     </div>
-                    <h4 class="font-bold text-sm text-white group-hover:text-cyan-300 line-clamp-2">${p.name}</h4>
                 </div>
-                <div class="flex items-center justify-between mt-4 pt-2 border-t border-slate-800">
-                    <span class="text-base font-extrabold text-cyan-400">$${p.sale_price.toFixed(2)}</span>
-                    <div class="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-xs group-hover:bg-cyan-500 group-hover:text-slate-950 transition"><i class="fa-solid fa-plus"></i></div>
+
+                <!-- Cart & Checkout Sidebar -->
+                <div class="glass-panel p-5 rounded-2xl flex flex-col justify-between h-[calc(100vh-120px)] lg:h-auto">
+                    <div>
+                        <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+                            <h3 class="font-bold text-sm text-white flex items-center gap-2"><i class="fa-solid fa-cart-shopping text-cyan-400"></i> Current Order</h3>
+                            <button onclick="Store.clearCart(); POSModule.renderCart();" class="text-xs text-slate-400 hover:text-red-400"><i class="fa-solid fa-trash-can"></i> Clear</button>
+                        </div>
+                        <div id="cart-items-list" class="divide-y divide-slate-800/60 max-h-[calc(100vh-360px)] overflow-y-auto my-3 pr-1">
+                            <!-- Cart items -->
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-800 pt-4 space-y-3">
+                        <div class="space-y-1.5 text-xs">
+                            <div class="flex justify-between text-slate-400"><span>Subtotal</span><span id="cart-subtotal" class="font-mono text-white">$0.00</span></div>
+                            <div class="flex justify-between text-slate-400"><span>Discount</span><input type="number" id="cart-discount" value="0" onchange="POSModule.updateTotals()" class="w-16 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-right font-mono text-white text-xs"></div>
+                            <div class="flex justify-between text-base font-bold text-white pt-2 border-t border-slate-800"><span>Total</span><span id="cart-final-total" class="font-mono text-cyan-400">$0.00</span></div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Payment Method</label>
+                            <select id="payment-method" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+                                <option value="Cash">Cash</option>
+                                <option value="KBZPay">KBZPay</option>
+                                <option value="AYA Pay">AYA Pay</option>
+                                <option value="Credit Card">Credit Card</option>
+                            </select>
+                        </div>
+
+                        <button onclick="POSModule.checkout()" class="w-full py-3 bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-400 hover:to-cyan-500 text-slate-950 font-bold rounded-xl shadow-lg shadow-cyan-500/20 transition text-xs flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-cash-register"></i> Complete Checkout (1120)
+                        </button>
+                    </div>
                 </div>
             </div>
-        `).join('') || '<div class="col-span-full text-center py-12 text-slate-500 text-xs">No products available.</div>';
-    }
+        `;
 
-    static renderCategories() {
-        const container = document.getElementById('pos-categories');
-        if (!container) return;
-        container.innerHTML = `<button onclick="POSModule.filterCat('all')" class="px-4 py-2 ${POSModule.selectedCategory === 'all' ? 'bg-cyan-500 text-slate-950 font-semibold' : 'bg-slate-900 text-slate-300'} text-xs rounded-xl whitespace-nowrap">All</button>` +
-            Store.state.categories.map(c => `
-                <button onclick="POSModule.filterCat('${c.id}')" class="px-4 py-2 ${POSModule.selectedCategory === c.id ? 'bg-cyan-500 text-slate-950 font-semibold' : 'bg-slate-900 text-slate-300'} text-xs rounded-xl whitespace-nowrap">${c.name}</button>
-            `).join('');
-    }
+        await this.loadPOSData();
+    },
 
-    static filterCat(catId) { POSModule.selectedCategory = catId; POSModule.renderProducts(); POSModule.renderCategories(); }
-    static filterSearch(q) { POSModule.searchQuery = q; POSModule.renderProducts(); }
+    async loadPOSData() {
+        const [prodRes, catRes] = await Promise.all([
+            API.request('1110'),
+            API.request('1105')
+        ]);
 
-    static addToCart(productId) {
-        const product = Store.state.products.find(p => p.id === productId);
-        if (!product) return;
-        const existing = Store.state.cart.find(item => item.id === productId);
-        if (existing) {
-            if (existing.quantity < product.stock) { 
-                existing.quantity++; 
-                existing.subtotal = existing.quantity * existing.price; 
+        this.allProducts = prodRes.data || [];
+        this.renderProducts(this.allProducts);
+
+        if (catRes.data) {
+            const catContainer = document.getElementById('pos-categories-filter');
+            if (catContainer) {
+                let html = `<button onclick="POSModule.filterCategory('all')" class="px-3 py-1.5 bg-cyan-600 text-white rounded-xl text-xs font-medium shrink-0">All</button>`;
+                catRes.data.forEach(c => {
+                    html += `<button onclick="POSModule.filterCategory('${c.id}')" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-xl text-xs font-medium shrink-0 border border-slate-800">${c.name}</button>`;
+                });
+                catContainer.innerHTML = html;
             }
-        } else {
-            Store.state.cart.push({ id: product.id, name: product.name, price: product.sale_price, quantity: 1, subtotal: product.sale_price });
         }
-        Store.persist();
-        POSModule.renderCart();
-    }
+        this.renderCart();
+    },
 
-    static renderCart() {
-        const list = document.getElementById('cart-items-list');
-        if (!list) return;
-        if (Store.state.cart.length === 0) {
-            list.innerHTML = `<div class="text-center py-12 text-slate-500"><i class="fa-solid fa-basket-shopping text-3xl mb-2 text-slate-600"></i><p class="text-xs">Cart is empty.</p></div>`;
-            POSModule.calc();
+    renderProducts(products) {
+        const grid = document.getElementById('pos-products-grid');
+        if (!grid) return;
+        if (products.length === 0) {
+            grid.innerHTML = `<div class="col-span-full py-12 text-center text-slate-500 text-xs">No products available.</div>`;
             return;
         }
-        list.innerHTML = Store.state.cart.map((item, idx) => `
-            <div class="flex items-center justify-between py-2">
-                <div class="flex-1 pr-2"><h5 class="text-xs font-bold text-white truncate">${item.name}</h5><p class="text-[10px] text-cyan-400">$${item.price.toFixed(2)}</p></div>
-                <div class="flex items-center gap-2">
-                    <button onclick="Store.state.cart[${idx}].quantity--; if(Store.state.cart[${idx}].quantity<=0) Store.state.cart.splice(${idx},1); else Store.state.cart[${idx}].subtotal=Store.state.cart[${idx}].quantity*Store.state.cart[${idx}].price; POSModule.renderCart();" class="w-6 h-6 rounded-lg bg-slate-800 text-slate-300">-</button>
-                    <span class="text-xs font-bold text-white w-5 text-center">${item.quantity}</span>
-                    <button onclick="Store.state.cart[${idx}].quantity++; Store.state.cart[${idx}].subtotal=Store.state.cart[${idx}].quantity*Store.state.cart[${idx}].price; POSModule.renderCart();" class="w-6 h-6 rounded-lg bg-slate-800 text-slate-300">+</button>
+
+        grid.innerHTML = products.map(p => {
+            const price = p.unit_price || p.sale_price || 0;
+            const img = p.image ? `./${p.image}` : null;
+            return `
+                <div onclick='Store.addToCart(${JSON.stringify(p)}); POSModule.renderCart();' class="glass-card p-3 rounded-2xl flex flex-col justify-between cursor-pointer group">
+                    <div>
+                        <div class="w-full h-24 bg-slate-950 rounded-xl mb-2 flex items-center justify-center overflow-hidden border border-slate-800">
+                            ${img ? `<img src="${img}" class="w-full h-full object-cover group-hover:scale-105 transition">` : `<i class="fa-solid fa-box text-slate-700 text-2xl"></i>`}
+                        </div>
+                        <h4 class="text-xs font-semibold text-white truncate">${p.product_name || p.name}</h4>
+                        <p class="text-[10px] text-slate-400 font-mono">${p.barcode || 'N/A'}</p>
+                    </div>
+                    <div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-800/60">
+                        <span class="text-xs font-bold font-mono text-cyan-400">$${parseFloat(price).toFixed(2)}</span>
+                        <span class="text-[10px] bg-slate-800 px-2 py-0.5 rounded text-slate-300">Stock: ${p.stock_quantity ?? 0}</span>
+                    </div>
                 </div>
-            </div>
-        `).join('');
-        POSModule.calc();
-    }
+            `;
+        }).join('');
+    },
 
-    static setPM(method) {
-        POSModule.paymentMethod = method;
-        document.querySelectorAll('.pm-btn').forEach(b => b.className = "pm-btn py-2 bg-slate-800 text-slate-300 font-bold text-xs rounded-xl");
-        document.getElementById(`pm-${method}`).className = "pm-btn py-2 bg-cyan-500 text-slate-950 font-bold text-xs rounded-xl";
-    }
+    filterProducts(query) {
+        const q = query.toLowerCase();
+        const filtered = this.allProducts.filter(p => (p.product_name || p.name).toLowerCase().includes(q) || (p.barcode && p.barcode.toLowerCase().includes(q)));
+        this.renderProducts(filtered);
+    },
 
-    static calc() {
-        const sub = Store.state.cart.reduce((s, i) => s + i.subtotal, 0);
-        const disc = parseFloat(document.getElementById('cart-discount')?.value || 0);
-        const total = Math.max(0, sub - disc);
-        if (document.getElementById('cart-subtotal')) document.getElementById('cart-subtotal').innerText = `$${sub.toFixed(2)}`;
-        if (document.getElementById('cart-total')) document.getElementById('cart-total').innerText = `$${total.toFixed(2)}`;
-    }
+    filterCategory(catId) {
+        if (catId === 'all') {
+            this.renderProducts(this.allProducts);
+        } else {
+            const filtered = this.allProducts.filter(p => p.category_id === catId);
+            this.renderProducts(filtered);
+        }
+    },
 
-    static clearCart() { Store.state.cart = []; POSModule.renderCart(); }
+    renderCart() {
+        const list = document.getElementById('cart-items-list');
+        if (!list) return;
 
-    static checkout() {
-        if (Store.state.cart.length === 0) return alert('Cart is empty!');
-        const sub = Store.state.cart.reduce((s, i) => s + i.subtotal, 0);
-        const disc = parseFloat(document.getElementById('cart-discount').value || 0);
-        const total = Math.max(0, sub - disc);
+        if (Store.cart.length === 0) {
+            list.innerHTML = `<div class="py-8 text-center text-slate-500 text-xs">Cart is empty</div>`;
+            this.updateTotals();
+            return;
+        }
 
-        const record = {
-            id: 'INV-' + Math.floor(100000 + Math.random() * 900000),
-            created_at: new Date().toISOString(),
-            payment_method: POSModule.paymentMethod,
-            final_amount: total,
-            items: [...Store.state.cart]
+        list.innerHTML = Store.cart.map(item => {
+            const price = parseFloat(item.unit_price || item.sale_price || 0);
+            return `
+                <div class="py-2.5 flex items-center justify-between text-xs">
+                    <div class="overflow-hidden pr-2">
+                        <p class="font-semibold text-white truncate">${item.product_name || item.name}</p>
+                        <p class="text-[10px] text-slate-400 font-mono">$${price.toFixed(2)} x ${item.quantity}</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="flex items-center bg-slate-900 border border-slate-700 rounded-lg">
+                            <button onclick="Store.updateCartQty('${item.id}', ${item.quantity - 1}); POSModule.renderCart();" class="px-2 py-1 text-slate-400 hover:text-white">-</button>
+                            <span class="px-2 font-mono text-white text-xs">${item.quantity}</span>
+                            <button onclick="Store.updateCartQty('${item.id}', ${item.quantity + 1}); POSModule.renderCart();" class="px-2 py-1 text-slate-400 hover:text-white">+</button>
+                        </div>
+                        <button onclick="Store.removeFromCart('${item.id}'); POSModule.renderCart();" class="text-slate-500 hover:text-red-400 p-1"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        this.updateTotals();
+    },
+
+    updateTotals() {
+        const subtotal = Store.getCartTotal();
+        const discount = parseFloat(document.getElementById('cart-discount')?.value || 0);
+        const final = Math.max(0, subtotal - discount);
+
+        if (document.getElementById('cart-subtotal')) document.getElementById('cart-subtotal').textContent = `$${subtotal.toFixed(2)}`;
+        if (document.getElementById('cart-final-total')) document.getElementById('cart-final-total').textContent = `$${final.toFixed(2)}`;
+    },
+
+    async checkout() {
+        if (Store.cart.length === 0) {
+            alert('Cart is empty!');
+            return;
+        }
+
+        const subtotal = Store.getCartTotal();
+        const discount = parseFloat(document.getElementById('cart-discount').value || 0);
+        const finalAmount = Math.max(0, subtotal - discount);
+        const paymentMethod = document.getElementById('payment-method').value;
+
+        const items = Store.cart.map(i => ({
+            product_id: i.id,
+            quantity: i.quantity,
+            unit_price: parseFloat(i.unit_price || i.sale_price || 0)
+        }));
+
+        const payload = {
+            total_amount: subtotal,
+            discount: discount,
+            final_amount: finalAmount,
+            payment_method: paymentMethod,
+            items: items
         };
 
-        Store.state.sales.unshift(record);
-        Store.state.cart.forEach(ci => {
-            const p = Store.state.products.find(x => x.id === ci.id);
-            if (p) p.stock = Math.max(0, p.stock - ci.quantity);
-        });
-        Store.persist();
-        alert(`Checkout Successful! Invoice: ${record.id}`);
-        POSModule.clearCart();
+        const res = await API.request('1120', payload);
+        if (res.status === 200) {
+            alert('Checkout completed successfully!');
+            Store.clearCart();
+            this.render();
+        } else {
+            alert(res.message || 'Checkout failed!');
+        }
     }
-}
+};

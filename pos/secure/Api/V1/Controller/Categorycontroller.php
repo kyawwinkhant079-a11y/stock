@@ -25,13 +25,13 @@ class Categorycontroller
         self::$conn = Database::getConnection();
         
         $this->input = new Userinputlayer($userdata);
-        self::$userdata = $userdata;
+        self::$userdata =$userdata;
         self::$auth = new Auth();
     }
 
     public function getCategoryList()
     {
-        $token = $this->input->validate("getCategoryList");
+        $token =$this->input->validate("getCategoryList");
         self::$auth->decode($token);
 
         $categoryModel = new Category(self::$userdata, self::$conn);
@@ -56,17 +56,17 @@ class Categorycontroller
 
     public function addCategory()
     {
-        $token = $this->input->validate("addCategory");
+        $token =$this->input->validate("addCategory");
 
         $decodedData = self::$auth->decode($token);
-        $username = $decodedData->username ?? 'Unknown';
-        $userId   = $decodedData->id ?? null;
+        $username =$decodedData->username ?? 'Unknown';
+        $userId   =$decodedData->id ?? null;
         $branchId = self::$userdata->branch_id ?? null;
 
         $categoryModel = new Category(self::$userdata, self::$conn);
         $logModel = new Logs(self::$conn);
 
-        if ($categoryModel->isCategoryExists(self::$userdata->name, $branchId)) {
+        if ($categoryModel->isCategoryExists(self::$userdata->name,$branchId)) {
             Response::sendbody([
                 "status" => 400,
                 "message" => "Category with this name already exists in this branch!"
@@ -74,7 +74,6 @@ class Categorycontroller
             return;
         }
 
-        // CHAR(36) UUID generation
         $categoryUuid = sprintf('%04x%04x-%04x-%04x-%04x-%04x%04x%04x',
             mt_rand(0, 0xffff), mt_rand(0, 0xffff),
             mt_rand(0, 0xffff),
@@ -89,8 +88,7 @@ class Categorycontroller
         if (!empty(self::$userdata->image_base64)) {
             $base64Image = self::$userdata->image_base64;
 
-            if (preg_match('/^data:image\/(\w+);base64,/', $base64Image, $type)) {
-                $base64Image = substr($base64Image, strpos($base64Image, ',') + 1);
+            if (preg_match('/^data:image\/(\w+);base64,/', $base64Image, $type)) {$base64Image = substr($base64Image, strpos($base64Image, ',') + 1);
                 $extension = strtolower($type[1]);
                 
                 if (!in_array($extension, ['jpg', 'jpeg', 'png', 'webp'])) {
@@ -104,7 +102,7 @@ class Categorycontroller
                 $extension = 'png'; 
             }
 
-            $base64Image = str_replace(' ', '+', $base64Image);
+            $base64Image = str_replace(' ', '+',$base64Image);
             $imageData = base64_decode($base64Image);
 
             if ($imageData === false) {
@@ -122,9 +120,9 @@ class Categorycontroller
                 mkdir($uploadDir, 0777, true);
             }
 
-            $filePath = $uploadDir . $fileName;
+            $filePath = $uploadDir .$fileName;
 
-            if (file_put_contents($filePath, $imageData) === false) {
+            if (file_put_contents($filePath,$imageData) === false) {
                 Response::sendbody([
                     "status" => 500,
                     "message" => "Failed to save category image!"
@@ -132,17 +130,16 @@ class Categorycontroller
                 return;
             }
 
-            $dbImagePath = "Storage/Category/" . $fileName;
+            $dbImagePath = "Secure/Storage/Category/" . $fileName;
         }
 
         self::$conn->beginTransaction();
 
         try {
-            $categoryModel->createCategory($categoryUuid, $branchId, $categoryName);
+            $categoryModel->createCategory($categoryUuid,$branchId, $categoryName,$dbImagePath);
 
             $logModel->logActivity(
-                $branchId,
-                $userId,
+                $branchId,$userId,
                 "ADD_CATEGORY",
                 "Created category: {$categoryName}",
                 $_SERVER['REMOTE_ADDR'] ?? null
@@ -154,14 +151,14 @@ class Categorycontroller
                 "status" => 200,
                 "message" => "Category created successfully!",
                 "data" => [
-                    "id"   => $categoryUuid,
-                    "name" => $categoryName
+                    "id"    => $categoryUuid,
+                    "name"  => $categoryName,
+                    "image" => $dbImagePath
                 ]
             ]);
 
         } catch (Exception $e) {
             self::$conn->rollBack();
-
             Response::sendbody([
                 "status" => 500,
                 "message" => "Failed to add category: " . $e->getMessage()
@@ -171,11 +168,10 @@ class Categorycontroller
 
     public function updateCategory()
     {
-        $token = $this->input->validate("updateCategory");
+        $token =$this->input->validate("updateCategory");
 
         $decodedData = self::$auth->decode($token);
-        $username = $decodedData->username ?? 'Unknown';
-        $userId   = $decodedData->id ?? null;
+        $userId   =$decodedData->id ?? null;
         $branchId = self::$userdata->branch_id ?? null;
 
         $categoryModel = new Category(self::$userdata, self::$conn);
@@ -193,15 +189,58 @@ class Categorycontroller
         }
 
         $categoryName = self::$userdata->name ?? $existingCategory['name'];
+        $dbImagePath  =$existingCategory['image'] ?? null;
+
+        if (!empty(self::$userdata->image_base64)) {
+            $base64Image = self::$userdata->image_base64;
+
+            if (preg_match('/^data:image\/(\w+);base64,/', $base64Image, $type)) {$base64Image = substr($base64Image, strpos($base64Image, ',') + 1);
+                $extension = strtolower($type[1]);
+                
+                if (!in_array($extension, ['jpg', 'jpeg', 'png', 'webp'])) {
+                    Response::sendbody([
+                        "status" => 400,
+                        "message" => "Invalid image format! Only JPG, PNG and WEBP allowed."
+                    ]);
+                    return;
+                }
+            } else {
+                $extension = 'png'; 
+            }
+
+            $base64Image = str_replace(' ', '+',$base64Image);
+            $imageData = base64_decode($base64Image);
+
+            if ($imageData !== false) {
+                // ပုံဟောင်းရှိပါက ဖျက်ပစ်ရန်
+                if (!empty($existingCategory['image'])) {
+                    $oldFullPath = __DIR__ . '/../../../' . str_replace('Secure/', '', $existingCategory['image']);
+                    if (file_exists($oldFullPath)) {
+                        @unlink($oldFullPath);
+                    }
+                }
+
+                $fileName = "cat-" . $categoryId . "." . $extension;
+                $uploadDir = __DIR__ . '/../../../Storage/Category/';
+                
+                if (!file_exists($uploadDir)) {
+                    mkdir($uploadDir, 0777, true);
+                }
+
+                $filePath = $uploadDir .$fileName;
+                if (file_put_contents($filePath,$imageData) !== false) {
+                    $dbImagePath = "Secure/Storage/Category/" . $fileName;
+                }
+            }
+        }
 
         self::$conn->beginTransaction();
 
         try {
-            $categoryModel->updateCategory($categoryId, $categoryName);
+            $categoryModel->updateCategory($categoryId, $categoryName,$dbImagePath);
 
             $logModel->logActivity(
-                $branchId,
-                $userId,
+                $branchId,$userId,
                 "UPDATE_CATEGORY",
                 "Updated category: {$categoryName}",
                 $_SERVER['REMOTE_ADDR'] ?? null
@@ -213,14 +252,14 @@ class Categorycontroller
                 "status" => 200,
                 "message" => "Category updated successfully!",
                 "data" => [
-                    "id"   => $categoryId,
-                    "name" => $categoryName
+                    "id"    => $categoryId,
+                    "name"  => $categoryName,
+                    "image" => $dbImagePath
                 ]
             ]);
 
         } catch (Exception $e) {
             self::$conn->rollBack();
-
             Response::sendbody([
                 "status"  => 500,
                 "message" => "Failed to update category: " . $e->getMessage()
@@ -230,9 +269,9 @@ class Categorycontroller
 
     public function deleteCategory()
     {
-        $token = $this->input->validate("deleteCategory");
+        $token =$this->input->validate("deleteCategory");
         $decodedToken = self::$auth->decode($token);
-        $userId = $decodedToken->id ?? null;
+        $userId =$decodedToken->id ?? null;
         $branchId = self::$userdata->branch_id ?? null;
 
         $cData = self::$userdata;
@@ -253,6 +292,14 @@ class Categorycontroller
         self::$conn->beginTransaction();
 
         try {
+            // Category ဖျက်သည့်အခါ ပုံပါ တစ်ခါတည်း ဖျက်ရန်
+            if (!empty($existingCategory['image'])) {
+                $imageFullPath = __DIR__ . '/../../../' . str_replace('Secure/', '', $existingCategory['image']);
+                if (file_exists($imageFullPath)) {
+                    @unlink($imageFullPath);
+                }
+            }
+
             $isDeleted = $categoryModel->deleteCategoryById($categoryId);
 
             if (!$isDeleted) {
@@ -260,8 +307,7 @@ class Categorycontroller
             }
 
             $logModel->logActivity(
-                $branchId,
-                $userId,
+                $branchId,$userId,
                 'DELETE_CATEGORY',
                 "Deleted category '{$existingCategory['name']}'",
                 $_SERVER['REMOTE_ADDR'] ?? null

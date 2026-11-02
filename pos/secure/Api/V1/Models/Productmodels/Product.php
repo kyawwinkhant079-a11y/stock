@@ -88,6 +88,41 @@ class Product
         ]);
     }
 
+    public function isBarcodeExists($barcode)
+    {
+        if (empty($barcode)) {
+            return false;
+        }
+        $stmt = $this->conn->prepare("SELECT id FROM products WHERE barcode = ?");
+        $stmt->execute([$barcode]);
+        return $stmt->rowCount() > 0;
+    }
+
+    public function createProduct($data)
+    {
+        $query = "INSERT INTO products (
+                    id, category_id, name, barcode, 
+                    cost_price, sale_price, image, created_at
+                  ) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())";
+
+        $stmt = $this->conn->prepare($query);
+        $success = $stmt->execute([
+            $data['id'],
+            $data['category_id'],
+            $data['name'],
+            $data['barcode'],
+            $data['cost_price'],
+            $data['sell_price'],
+            $data['image']
+        ]);
+
+        if (!$success) {
+            throw new Exception("Failed to insert product record.");
+        }
+
+        return true;
+    }
+
     public function updateProduct($data)
     {
         $query = "UPDATE products SET 
@@ -96,6 +131,7 @@ class Product
                     barcode      = :barcode,
                     cost_price   = :cost_price,
                     sale_price   = :sale_price,
+                    image        = :image,
                     updated_at   = NOW()
                   WHERE id = :id";
 
@@ -107,6 +143,7 @@ class Product
             ':barcode'     => $data['barcode'],
             ':cost_price'  => $data['cost_price'],
             ':sale_price'  => $data['unit_price'],
+            ':image'       => $data['image'],
             ':id'          => $data['id']
         ]);
     }
@@ -122,6 +159,7 @@ class Product
                         p.barcode,
                         p.cost_price,
                         p.sale_price AS unit_price,
+                        p.image,
                         COALESCE(bs.stock_qty, 0) AS stock_quantity,
                         p.created_at
                       FROM products p
@@ -140,6 +178,7 @@ class Product
                         p.barcode,
                         p.cost_price,
                         p.sale_price AS unit_price,
+                        p.image,
                         p.created_at
                       FROM products p
                       LEFT JOIN categories c ON p.category_id = c.id
@@ -150,16 +189,6 @@ class Product
         }
 
         return $stmt->fetch(PDO::FETCH_ASSOC);
-    }
-
-    public function isBarcodeExists($barcode)
-    {
-        if (empty($barcode)) {
-            return false;
-        }
-        $stmt = $this->conn->prepare("SELECT id FROM products WHERE barcode = ?");
-        $stmt->execute([$barcode]);
-        return $stmt->rowCount() > 0;
     }
 
     public function getAllProducts($branchId = null)
@@ -173,6 +202,7 @@ class Product
                         p.barcode,
                         p.cost_price,
                         p.sale_price AS unit_price,
+                        p.image,
                         COALESCE(bs.stock_qty, 0) AS stock_quantity,
                         p.created_at
                       FROM products p
@@ -190,6 +220,7 @@ class Product
                         p.barcode,
                         p.cost_price,
                         p.sale_price AS unit_price,
+                        p.image,
                         0 AS stock_quantity,
                         p.created_at
                       FROM products p
@@ -200,29 +231,5 @@ class Product
         }
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    public function createProduct($data)
-    {
-        $query = "INSERT INTO products (
-                    id, category_id, name, barcode, 
-                    cost_price, sale_price, created_at
-                  ) VALUES (?, ?, ?, ?, ?, ?, NOW())";
-
-        $stmt = $this->conn->prepare($query);
-        $success = $stmt->execute([
-            $data['id'],
-            $data['category_id'],
-            $data['name'],
-            $data['barcode'],
-            $data['cost_price'],
-            $data['sell_price']
-        ]);
-
-        if (!$success) {
-            throw new Exception("Failed to insert product record.");
-        }
-
-        return true;
     }
 }

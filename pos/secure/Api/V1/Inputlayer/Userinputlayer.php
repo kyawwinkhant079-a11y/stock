@@ -34,7 +34,7 @@ class Userinputlayer
             case 'getAllUsers':
             case 'updateUserInfo':
             case 'deleteUser':
-                return $this->checkRoleAndStatus(['admin']);
+                return $this->checkRoleAndStatus(['admin', 'super_admin']);
 
             case 'addCategory':
             case 'updateCategory':
@@ -43,36 +43,46 @@ class Userinputlayer
             case 'updateProduct':
             case 'deleteProduct':
             case 'updateStock':
-                return $this->checkRoleAndStatus(['admin', 'product']);
+            case 'adjustStock':         
+            case 'createTransfer':       
+            case 'updateTransferStatus': 
+                return $this->checkRoleAndStatus(['admin', 'product', 'super_admin']);
 
             case 'addSupplier':
             case 'updateSupplier':
             case 'deleteSupplier':
             case 'getStockTransactions':
             case 'getSupplierList':
-                return $this->checkRoleAndStatus(['admin', 'product']);
+            case 'getTransfers':        
+                return $this->checkRoleAndStatus(['admin', 'product', 'super_admin']);
 
             case 'getCategoryList':
             case 'getAllProducts':
             case 'getProductDetail':
             case 'getCategory':
-                return $this->checkRoleAndStatus(['admin', 'product', 'sale']);
+            case 'getStockMovements':    
+                return $this->checkRoleAndStatus(['admin', 'product', 'sale', 'super_admin']);
 
             case 'processCheckout':
             case 'getSalesHistory':
             case 'getSalesHistoryDetail':
-                return $this->checkRoleAndStatus(['admin', 'sale']);
+                return $this->checkRoleAndStatus(['admin', 'sale', 'super_admin']);
 
             case 'getLogs':
             case 'updateUserPermission':
             case 'getDashboardSummary':
-                return $this->checkRoleAndStatus(['admin']);
+                return $this->checkRoleAndStatus(['admin', 'super_admin']);
 
             case 'addShop':
             case 'updateShop':
             case 'deleteShop':
             case 'getShopList':
-                return $this->checkRoleAndStatus(['admin']);
+                return $this->checkRoleAndStatus(['admin', 'super_admin']); 
+
+            case 'createPurchase':
+            case 'getPurchases':
+            case 'getPurchaseDetail':
+                return $this->checkRoleAndStatus(['admin', 'product', 'super_admin']);
 
             default:
                 Response::sendbody([
@@ -159,22 +169,14 @@ class Userinputlayer
         Database::init();
         $conn = Database::getConnection();
 
-        $stmt = $conn->prepare("SELECT role, status FROM users WHERE usertoken = ? LIMIT 1");
-        $stmt->execute([$decoded->usertoken ?? '']);
+        $stmt = $conn->prepare("SELECT role FROM users WHERE id = ? LIMIT 1");
+        $stmt->execute([$decoded->id ?? '']);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if (!$user) {
             Response::sendbody([
                 "status" => 401,
                 "message" => "Unauthorized access. User record not found!"
-            ]);
-            exit;
-        }
-
-        if ($user['status'] !== 'active') {
-            Response::sendbody([
-                "status" => 403,
-                "message" => "Access denied! Your account status is currently " . $user['status'] . ". Please wait for admin approval."
             ]);
             exit;
         }

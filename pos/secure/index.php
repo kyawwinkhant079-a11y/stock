@@ -13,6 +13,7 @@ use Secure\Api\V1\Controller\Reportcontroller;
 use Secure\Api\V1\Controller\Suppliercontroller;
 use Secure\Api\V1\Controller\Shopcontroller;
 use Secure\Api\V1\Controller\Inventorycontroller;
+use Secure\Api\V1\Controller\Purchasecontroller; // Purchasecontroller ကို Use လုပ်ရန် မမေ့ပါနဲ့
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     header("Access-Control-Allow-Origin: *");
@@ -86,6 +87,18 @@ class Index
             case '1115': (new Productcontroller($this->userdata))->updateStock(); break;
             case '1116': (new Productcontroller($this->userdata))->deleteProduct(); break;
             case '1119': (new Productcontroller($this->userdata))->getStockTransactions(); break;
+
+            // Inventory & Stock Management
+            case '1119': (new Inventorycontroller($this->userdata))->getStockMovements(); break;
+            case '1132': (new Inventorycontroller($this->userdata))->adjustStock(); break;
+            case '1133': (new Inventorycontroller($this->userdata))->createTransfer(); break;
+            case '1134': (new Inventorycontroller($this->userdata))->updateTransferStatus(); break;
+            case '1135': (new Inventorycontroller($this->userdata))->getTransfers(); break;
+
+            // Purchase Management (အသစ်ထည့်သွင်းရန်)[cite: 26, 27, 28]
+            case '1136': (new Purchasecontroller($this->userdata))->createPurchase(); break;
+            case '1137': (new Purchasecontroller($this->userdata))->getPurchases(); break;
+            case '1138': (new Purchasecontroller($this->userdata))->getPurchaseDetail(); break;
 
             // Logs Management
             case '1118': (new Logcontroller($this->userdata))->getLogs(); break;

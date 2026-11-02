@@ -1,73 +1,130 @@
-class App {
-    static currentModule = 'pos';
+const App = {
+    modules: [
+        { id: 'pos', name: 'POS Terminal', icon: 'fa-cash-register', render: POSModule.render },
+        { id: 'products', name: 'Products', icon: 'fa-boxes-stacked', render: ProductsModule.render },
+        { id: 'categories', name: 'Categories', icon: 'fa-tags', render: CategoriesModule.render },
+        { id: 'inventory', name: 'Inventory & Stock', icon: 'fa-warehouse', render: InventoryModule.render },
+        { id: 'sales', name: 'Sales History', icon: 'fa-clock-rotate-left', render: SalesModule.render },
+        { id: 'suppliers', name: 'Suppliers', icon: 'fa-truck-field', render: SuppliersModule.render },
+        { id: 'reports', name: 'Dashboard Reports', icon: 'fa-chart-pie', render: ReportsModule.render },
+        { id: 'users', name: 'Staff & Users', icon: 'fa-users', render: UsersModule.render },
+        { id: 'shops', name: 'Branches & Shops', icon: 'fa-shop', render: ShopsModule.render }
+    ],
 
-    static init() {
-        window.addEventListener('online', () => document.getElementById('offline-banner').classList.add('hidden'));
-        window.addEventListener('offline', () => document.getElementById('offline-banner').classList.remove('hidden'));
-        
-        App.renderNavigation();
-    }
+    init() {
+        if (Store.token) {
+            document.getElementById('auth-view').classList.add('hidden');
+            document.getElementById('app-wrapper').classList.remove('hidden');
+            this.renderNavigation();
+            this.navigateTo('pos');
+            this.initUserCard();
+        } else {
+            AuthModule.init();
+        }
 
-    static renderNavigation() {
-        const navItems = [
-            { id: 'pos', label: 'POS Terminal', icon: 'fa-cash-register' },
-            { id: 'products', label: 'Products & Stock', icon: 'fa-boxes-stacked' },
-            { id: 'sales', label: 'Sales History', icon: 'fa-receipt' },
-            { id: 'suppliers', label: 'Suppliers', icon: 'fa-truck-field' },
-            { id: 'reports', label: 'Reports', icon: 'fa-chart-pie' },
-            { id: 'shops', label: 'Branches', icon: 'fa-store' },
-            { id: 'users', label: 'Staff Users', icon: 'fa-users' }
-        ];
+        // Register Service Worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW registration failed:', err));
+        }
 
-        const sidebar = document.getElementById('sidebar-nav');
-        sidebar.innerHTML = navItems.map(i => `
-            <button onclick="App.switchTab('${i.id}')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-800/50 hover:text-cyan-400 ${App.currentModule === i.id ? 'active-nav' : ''}" data-tab="${i.id}">
-                <i class="fa-solid ${i.icon} w-5"></i> ${i.label}
-            </button>
-        `).join('');
+        window.addEventListener('online', () => this.updateOnlineStatus());
+        window.addEventListener('offline', () => this.updateOnlineStatus());
+        this.updateOnlineStatus();
+    },
 
-        const mobNav = document.getElementById('mobile-nav');
-        mobNav.innerHTML = navItems.slice(0, 4).map(i => `
-            <button onclick="App.switchTab('${i.id}')" class="flex flex-col items-center ${App.currentModule === i.id ? 'text-cyan-400' : 'text-slate-400'} text-[10px] gap-1">
-                <i class="fa-solid ${i.icon} text-base"></i> ${i.label}
-            </button>
-        `).join('');
-    }
+    renderNavigation() {
+        const sidebarNav = document.getElementById('sidebar-nav');
+        const mobileNav = document.getElementById('mobile-nav');
 
-    static switchTab(moduleId) {
-        App.currentModule = moduleId;
-        App.renderNavigation();
+        let sidebarHtml = '';
+        let mobileHtml = '';
 
-        const container = document.getElementById('main-content-area');
-        container.innerHTML = '';
+        this.modules.forEach(m => {
+            sidebarHtml += `
+                <button onclick="App.navigateTo('${m.id}')" id="nav-btn-${m.id}" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-900/60 transition">
+                    <i class="fa-solid ${m.icon} w-5 text-center"></i> ${m.name}
+                </button>
+            `;
+            mobileHtml += `
+                <button onclick="App.navigateTo('${m.id}')" id="mob-nav-${m.id}" class="flex flex-col items-center gap-1 text-[10px] text-slate-400 hover:text-cyan-400 transition">
+                    <i class="fa-solid ${m.icon} text-base"></i> ${m.name}
+                </button>
+            `;
+        });
 
-        switch(moduleId) {
-            case 'pos': POSModule.render(container); break;
-            case 'products': ProductsModule.render(container); break;
-            case 'sales': SalesModule.render(container); break;
-            case 'suppliers': SuppliersModule.render(container); break;
-            case 'reports': ReportsModule.render(container); break;
-            case 'shops': ShopsModule.render(container); break;
-            case 'users': UsersModule.render(container); break;
+        if (sidebarNav) sidebarNav.innerHTML = sidebarHtml;
+        if (mobileNav) mobileNav.innerHTML = mobileHtml;
+    },
+
+    navigateTo(moduleId) {
+        this.modules.forEach(m => {
+            const btn = document.getElementById(`nav-btn-${m.id}`);
+            if (btn) {
+                if (m.id === moduleId) {
+                    btn.className = "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 shadow-sm transition";
+                } else {
+                    btn.className = "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-900/60 transition";
+                }
+            }
+        });
+
+        const mod = this.modules.find(m => m.id === moduleId);
+        if (mod && document.getElementById('current-page-title')) {
+            document.getElementById('current-page-title').textContent = mod.name;
+        }
+
+        const contentArea = document.getElementById('main-content-area');
+        if (mod && contentArea) {
+            contentArea.innerHTML = `<div class="flex items-center justify-center h-64 text-slate-500 text-xs"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Loading ${mod.name}...</div>`;
+            mod.render(contentArea);
+        }
+    },
+
+    initUserCard() {
+        if (Store.currentUser) {
+            const nameEl = document.getElementById('user-display-name');
+            const roleEl = document.getElementById('user-display-role');
+            const avatarEl = document.getElementById('user-avatar-initial');
+
+            if (nameEl) nameEl.textContent = Store.currentUser.name || Store.currentUser.username || 'Admin';
+            if (roleEl) roleEl.textContent = Store.currentUser.role || 'Super Admin';
+            if (avatarEl) {
+                const initials = (Store.currentUser.name || Store.currentUser.username || 'AD').substring(0, 2).toUpperCase();
+                avatarEl.textContent = initials;
+            }
+        }
+
+        const selector = document.getElementById('branch-selector');
+        if (selector) {
+            selector.value = Store.currentBranchId;
+        }
+    },
+
+    changeBranch(branchId) {
+        Store.setBranch(branchId);
+        window.location.reload();
+    },
+
+    async syncWithServer() {
+        const icon = document.getElementById('sync-icon');
+        if (icon) icon.classList.add('fa-spin');
+        await new Promise(r => setTimeout(r, 800));
+        if (icon) icon.classList.remove('fa-spin');
+        alert('Data synchronized successfully with server.');
+    },
+
+    updateOnlineStatus() {
+        const banner = document.getElementById('offline-banner');
+        if (banner) {
+            if (!navigator.onLine) {
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
         }
     }
-
-    static changeBranch(branchId) {
-        Store.state.activeBranchId = branchId;
-        document.getElementById('sidebar-branch-name').innerText = branchId === 'b1' ? 'Downtown Branch' : 'City Mall Branch';
-        App.switchTab(App.currentModule);
-    }
-
-    static syncWithServer() {
-        const icon = document.getElementById('sync-icon');
-        icon.classList.add('fa-spin');
-        setTimeout(() => {
-            icon.classList.remove('fa-spin');
-            alert('Local data successfully synchronized with server backend!');
-        }, 800);
-    }
-}
+};
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Check initial auth state or start at login
+    App.init();
 });

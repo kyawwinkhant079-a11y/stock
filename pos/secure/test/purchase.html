@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Purchase & Inventory Procurement Panel</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans selection:bg-cyan-500 selection:text-white">
+
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row justify-between items-center mb-8 pb-4 border-b border-slate-800 gap-4">
+            <div>
+                <h1 class="text-2xl font-bold bg-gradient-to-r from-cyan-400 to-indigo-500 bg-clip-text text-transparent">
+                    <i class="fa-solid fa-cart-flatbed mr-2"></i> Purchase Management Panel
+                </h1>
+                <p class="text-sm text-slate-400 mt-1">Procurement & Purchase Orders Testing Dashboard</p>
+            </div>
+            
+            <!-- Auth Token & Branch ID Input -->
+            <div class="flex flex-col md:flex-row items-center gap-2">
+                <div class="flex items-center gap-2 bg-slate-900 p-2 rounded-xl border border-slate-800">
+                    <span class="text-xs text-slate-400 pl-2 font-mono">Branch ID:</span>
+                    <input type="text" id="branchId" placeholder="Branch UUID..." 
+                        class="bg-slate-950 text-xs px-3 py-1.5 rounded-lg border border-slate-700 focus:outline-none focus:border-cyan-500 w-40 text-slate-200">
+                </div>
+                <div class="flex items-center gap-2 bg-slate-900 p-2 rounded-xl border border-slate-800">
+                    <span class="text-xs text-slate-400 pl-2 font-mono">X-TOKEN:</span>
+                    <input type="text" id="authToken" placeholder="Enter JWT Token..." 
+                        class="bg-slate-950 text-xs px-3 py-1.5 rounded-lg border border-slate-700 focus:outline-none focus:border-cyan-500 w-52 text-slate-200">
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <div class="flex gap-2 mb-6 border-b border-slate-800 pb-3">
+            <button onclick="switchTab('create')" id="tabCreateBtn" class="bg-cyan-600 text-white text-xs px-4 py-2 rounded-xl font-medium transition cursor-pointer">
+                <i class="fa-solid fa-plus-circle mr-1.5"></i> New Purchase Order
+            </button>
+            <button onclick="switchTab('list')" id="tabListBtn" class="bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs px-4 py-2 rounded-xl font-medium transition cursor-pointer">
+                <i class="fa-solid fa-list mr-1.5"></i> Purchases History
+            </button>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Left Form Section: Create Purchase Order -->
+            <div id="createSection" class="lg:col-span-1 bg-slate-900/50 backdrop-blur border border-slate-800 p-6 rounded-2xl shadow-xl h-fit">
+                <h2 class="text-lg font-semibold mb-4 text-cyan-400 flex items-center gap-2">
+                    <i class="fa-solid fa-file-invoice-dollar"></i> Create Purchase Order
+                </h2>
+                <form id="purchaseForm" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Supplier ID (UUID) *</label>
+                        <input type="text" id="supplierId" required placeholder="Supplier UUID"
+                            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm text-slate-200 focus:outline-none focus:border-cyan-500 transition">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Invoice No</label>
+                            <input type="text" id="invoiceNo" placeholder="INV-001"
+                                class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-cyan-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Purchase Date</label>
+                            <input type="date" id="purchaseDate"
+                                class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-cyan-500 transition">
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-800 pt-3 space-y-3">
+                        <h3 class="text-xs font-semibold uppercase text-slate-400">Item Details</h3>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Product ID (UUID) *</label>
+                            <input type="text" id="itemProductId" required placeholder="Product UUID"
+                                class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500 transition">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Quantity *</label>
+                                <input type="number" id="itemQuantity" required min="1" value="1"
+                                    class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500 transition">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Unit Cost *</label>
+                                <input type="number" step="0.01" id="itemUnitCost" required placeholder="0.00"
+                                    class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500 transition">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-800 pt-3 space-y-3">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Total Amount *</label>
+                                <input type="number" step="0.01" id="totalAmount" required placeholder="0.00"
+                                    class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-cyan-500 transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Status</label>
+                                <select id="purchaseStatus" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-cyan-500 transition">
+                                    <option value="received">Received (Adds Stock)</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="cancelled">Cancelled</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-medium py-2.5 px-4 rounded-xl text-sm transition shadow-lg shadow-cyan-900/20 cursor-pointer">
+                        Submit Purchase Order
+                    </button>
+                </form>
+            </div>
+
+            <!-- Right Section: Purchases Table & Logs -->
+            <div class="lg:col-span-2 space-y-6">
+                
+                <div class="bg-slate-900/50 backdrop-blur border border-slate-800 p-6 rounded-2xl shadow-xl">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 id="tableTitle" class="text-lg font-semibold text-indigo-400 flex items-center gap-2">
+                            <i class="fa-solid fa-list"></i> Purchases History
+                        </h2>
+                        <button onclick="fetchPurchases()" 
+                            class="bg-slate-800 hover:bg-slate-700 text-cyan-400 text-xs px-3 py-2 rounded-lg border border-slate-700 transition flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-rotate"></i> Refresh
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-xs text-slate-400 uppercase tracking-wider">
+                                    <th class="py-3 px-3">Invoice / Supplier</th>
+                                    <th class="py-3 px-3">Total Amount</th>
+                                    <th class="py-3 px-3">Status</th>
+                                    <th class="py-3 px-3">Date</th>
+                                    <th class="py-3 px-3 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="purchaseTableBody" class="divide-y divide-slate-800/60 text-sm">
+                                <tr>
+                                    <td colspan="5" class="py-6 text-center text-slate-500">Loading purchases history...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- API Response Log Box -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+                    <div class="flex justify-between items-center mb-2 px-2">
+                        <span class="text-xs font-mono text-slate-400 flex items-center gap-2">
+                            <i class="fa-solid fa-terminal text-cyan-400"></i> API Response Log
+                        </span>
+                        <button onclick="clearLogs()" class="text-xs text-slate-500 hover:text-slate-300 cursor-pointer">Clear</button>
+                    </div>
+                    <pre id="apiResponse" class="bg-slate-950 p-4 rounded-xl text-xs font-mono text-emerald-400 overflow-x-auto max-h-48 border border-slate-900/50">// Response will appear here...</pre>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        const API_URL = '../index.php'; // Backend index.php path
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const savedToken = localStorage.getItem("jwt_token");
+            if (savedToken) {
+                document.getElementById("authToken").value = savedToken;
+            }
+
+            // Set default date to today
+            document.getElementById("purchaseDate").valueAsDate = new Date();
+
+            document.getElementById("purchaseForm").addEventListener("submit", (e) => {
+                e.preventDefault();
+                submitPurchase();
+            });
+
+            fetchPurchases();
+        });
+
+        async function sendApiRequest(actionCode, payloadData = {}) {
+            const token = document.getElementById("authToken").value.trim();
+            const branch_id = document.getElementById("branchId").value.trim();
+            
+            const payload = {
+                action: actionCode,
+                token: token,
+                branch_id: branch_id,
+                ...payloadData
+            };
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-TOKEN': token
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                document.getElementById("apiResponse").textContent = JSON.stringify(result, null, 2);
+                return result;
+            } catch (error) {
+                const errObj = { status: 500, message: "Network or JSON Parse Error: " + error.message };
+                document.getElementById("apiResponse").textContent = JSON.stringify(errObj, null, 2);
+                return null;
+            }
+        }
+
+        function switchTab(tabName) {
+            if (tabName === 'create') {
+                document.getElementById("tabCreateBtn").className = "bg-cyan-600 text-white text-xs px-4 py-2 rounded-xl font-medium transition cursor-pointer";
+                document.getElementById("tabListBtn").className = "bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs px-4 py-2 rounded-xl font-medium transition cursor-pointer";
+                document.getElementById("createSection").style.display = "block";
+            } else {
+                document.getElementById("tabListBtn").className = "bg-cyan-600 text-white text-xs px-4 py-2 rounded-xl font-medium transition cursor-pointer";
+                document.getElementById("tabCreateBtn").className = "bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs px-4 py-2 rounded-xl font-medium transition cursor-pointer";
+                document.getElementById("createSection").style.display = "none";
+                fetchPurchases();
+            }
+        }
+
+        // Create Purchase Order (Note: assign appropriate action code defined in your router)
+        async function submitPurchase() {
+            const supplier_id = document.getElementById("supplierId").value.trim();
+            const invoice_no = document.getElementById("invoiceNo").value.trim();
+            const purchase_date = document.getElementById("purchaseDate").value;
+            const total_amount = parseFloat(document.getElementById("totalAmount").value) || 0.00;
+            const status = document.getElementById("purchaseStatus").value;
+
+            const productId = document.getElementById("itemProductId").value.trim();
+            const quantity = parseInt(document.getElementById("itemQuantity").value) || 1;
+            const unit_cost = parseFloat(document.getElementById("itemUnitCost").value) || 0.00;
+
+            const items = [{
+                product_id: productId,
+                quantity: quantity,
+                unit_cost: unit_cost
+            }];
+
+            // Replace '1136' with your designated action code in index.php for createPurchase
+            const res = await sendApiRequest("1136", {
+                supplier_id,
+                invoice_no,
+                purchase_date,
+                total_amount,
+                status,
+                items
+            });
+
+            if (res && res.status === 200) {
+                document.getElementById("purchaseForm").reset();
+                document.getElementById("purchaseDate").valueAsDate = new Date();
+                switchTab('list');
+            }
+        }
+
+        // Get Purchases List (Note: replace '1137' with your designated action code for getPurchases)
+        async function fetchPurchases() {
+            const tbody = document.getElementById("purchaseTableBody");
+            tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-500">Loading purchases history...</td></tr>`;
+
+            const res = await sendApiRequest("1137");
+
+            if (res && res.status === 200 && res.data) {
+                if (res.data.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-500">No purchase orders found.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = "";
+                res.data.forEach(p => {
+                    const pId = p.id ? p.id.trim() : '';
+                    const invoiceNo = p.invoice_no ? p.invoice_no.trim() : 'N/A';
+                    const supplierName = p.supplier_name ? p.supplier_name.trim() : 'Unknown Supplier';
+                    const totalAmount = p.total_amount || '0.00';
+                    const status = p.status || 'pending';
+                    const purchaseDate = p.purchase_date || '-';
+
+                    let statusBadge = `<span class="bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded text-xs">${status}</span>`;
+                    if (status === 'received') statusBadge = `<span class="bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded text-xs">${status}</span>`;
+                    if (status === 'cancelled') statusBadge = `<span class="bg-rose-500/10 text-rose-400 px-2 py-0.5 rounded text-xs">${status}</span>`;
+
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-slate-900/40 transition">
+                            <td class="py-3 px-3">
+                                <div class="font-medium text-slate-200">${invoiceNo}</div>
+                                <div class="text-xs text-slate-400"><i class="fa-solid fa-truck-field mr-1"></i>${supplierName}</div>
+                            </td>
+                            <td class="py-3 px-3 font-semibold text-cyan-400">${totalAmount}</td>
+                            <td class="py-3 px-3">${statusBadge}</td>
+                            <td class="py-3 px-3 text-xs text-slate-400">${purchaseDate}</td>
+                            <td class="py-3 px-3 text-right">
+                                <button onclick="fetchPurchaseDetail('${pId}')" class="bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 px-2.5 py-1 rounded-lg text-xs transition cursor-pointer" title="View Detail">
+                                    <i class="fa-solid fa-eye"></i> Detail
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } else {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-rose-400">${res ? res.message : "Failed to load"}</td></tr>`;
+            }
+        }
+
+        // Get Purchase Detail (Note: replace '1138' with your designated action code for getPurchaseDetail)
+        async function fetchPurchaseDetail(purchaseId) {
+            await sendApiRequest("1138", { purchase_id: purchaseId });
+        }
+
+        function clearLogs() {
+            document.getElementById("apiResponse").textContent = "// Response cleared.";
+        }
+    </script>
+</body>
+</html>

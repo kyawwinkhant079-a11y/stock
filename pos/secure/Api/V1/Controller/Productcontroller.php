@@ -146,61 +146,6 @@ class Productcontroller
         }
     }
 
-    public function deleteProduct()
-    {
-        $token = $this->input->validate("deleteProduct");
-        $decodedToken = self::$auth->decode($token);
-        $userId   = $decodedToken->id ?? null;
-        $branchId = self::$userdata->branch_id ?? $decodedToken->branch_id ?? null;
-
-        $pData = self::$userdata;
-        $productModel = new Product(self::$conn);
-        $logModel = new Logs(self::$conn);
-
-        $productId = $pData->id ?? $pData->uuid ?? '';
-        $existingProduct = $productModel->getProductById($productId, $branchId);
-
-        if (!$existingProduct) {
-            Response::sendbody([
-                "status"  => 404,
-                "message" => "Product not found!"
-            ]);
-            return;
-        }
-
-        self::$conn->beginTransaction();
-
-        try {
-            $isDeleted = $productModel->deleteProductById($productId);
-
-            if (!$isDeleted) {
-                throw new Exception("Failed to delete product from database.");
-            }
-
-            $logModel->logActivity(
-                $branchId,
-                $userId,
-                'DELETE_PRODUCT',
-                "Deleted product '{$existingProduct['product_name']}'",
-                $_SERVER['REMOTE_ADDR'] ?? null
-            );
-
-            self::$conn->commit();
-
-            Response::sendbody([
-                "status"  => 200,
-                "message" => "Product deleted successfully!"
-            ]);
-
-        } catch (Exception $e) {
-            self::$conn->rollBack();
-            Response::sendbody([
-                "status"  => 500,
-                "message" => "Error deleting product: " . $e->getMessage()
-            ]);
-        }
-    }
-
     public function getAllProducts()
     {
         $token = $this->input->validate("getAllProducts");
@@ -282,13 +227,61 @@ class Productcontroller
             return;
         }
 
+        $productName = $pData->product_name ?? $oldProductData['product_name'];
+        $dbImagePath = $oldProductData['image'] ?? null;
+
+        // Base64 Image Handling
+        if (!empty($pData->image_base64)) {
+            $base64Image = $pData->image_base64;
+
+            if (preg_match('/^data:image\/(\w+);base64,/', $base64Image, $type)) {
+                $base64Image = substr($base64Image, strpos($base64Image, ',') + 1);
+                $extension = strtolower($type[1]);
+                
+                if (!in_array($extension, ['jpg', 'jpeg', 'png', 'webp'])) {
+                    Response::sendbody([
+                        "status" => 400,
+                        "message" => "Invalid image format! Only JPG, PNG and WEBP allowed."
+                    ]);
+                    return;
+                }
+            } else {
+                $extension = 'png'; 
+            }
+
+            $base64Image = str_replace(' ', '+', $base64Image);
+            $imageData = base64_decode($base64Image);
+
+            if ($imageData !== false) {
+                if (!empty($oldProductData['image'])) {
+                    $oldFullPath = __DIR__ . '/../../../' . str_replace('Secure/', '', $oldProductData['image']);
+                    if (file_exists($oldFullPath)) {
+                        @unlink($oldFullPath);
+                    }
+                }
+
+                $fileName = "prod-" . $productId . "." . $extension;
+                $uploadDir = __DIR__ . '/../../../Storage/Product/';
+                
+                if (!file_exists($uploadDir)) {
+                    mkdir($uploadDir, 0777, true);
+                }
+
+                $filePath = $uploadDir . $fileName;
+                if (file_put_contents($filePath, $imageData) !== false) {
+                    $dbImagePath = "Secure/Storage/Product/" . $fileName;
+                }
+            }
+        }
+
         $updateData = [
             'id'           => $productId,
             'category_id'  => $pData->category_id,
+            'product_name' => $productName,
             'barcode'      => $pData->barcode,
-            'product_name' => $pData->product_name,
             'cost_price'   => $pData->cost_price,
-            'unit_price'   => $pData->unit_price
+            'unit_price'   => $pData->unit_price,
+            'image'        => $dbImagePath
         ];
 
         self::$conn->beginTransaction();
@@ -301,7 +294,7 @@ class Productcontroller
                     $branchId,
                     $userId,
                     'UPDATE_PRODUCT',
-                    "Updated product info for '{$pData->product_name}'",
+                    "Updated product info for '{$productName}'",
                     $_SERVER['REMOTE_ADDR'] ?? null
                 );
 
@@ -309,7 +302,11 @@ class Productcontroller
 
                 Response::sendbody([
                     "status"  => 200,
-                    "message" => "Product updated successfully!"
+                    "message" => "Product updated successfully!",
+                    "data"    => [
+                        "id"    => $productId,
+                        "image" => $dbImagePath
+                    ]
                 ]);
             } else {
                 self::$conn->rollBack();
@@ -321,7 +318,6 @@ class Productcontroller
 
         } catch (Exception $e) {
             self::$conn->rollBack();
-
             Response::sendbody([
                 "status"  => 500,
                 "message" => "Error updating product: " . $e->getMessage()
@@ -353,6 +349,44 @@ class Productcontroller
             mt_rand(0, 0xffff), mt_rand(0, 0xffff), mt_rand(0, 0xffff)
         ));
 
+        $dbImagePath = null;
+
+        if (!empty(self::$userdata->image_base64)) {
+            $base64Image = self::$userdata->image_base64;
+
+            if (preg_match('/^data:image\/(\w+);base64,/', $base64Image, $type)) {
+                $base64Image = substr($base64Image, strpos($base64Image, ',') + 1);
+                $extension = strtolower($type[1]);
+                
+                if (!in_array($extension, ['jpg', 'jpeg', 'png', 'webp'])) {
+                    Response::sendbody([
+                        "status" => 400,
+                        "message" => "Invalid image format! Only JPG, PNG and WEBP allowed."
+                    ]);
+                    return;
+                }
+            } else {
+                $extension = 'png'; 
+            }
+
+            $base64Image = str_replace(' ', '+', $base64Image);
+            $imageData = base64_decode($base64Image);
+
+            if ($imageData !== false) {
+                $fileName = "prod-" . $productId . "." . $extension;
+                $uploadDir = __DIR__ . '/../../../Storage/Product/';
+                
+                if (!file_exists($uploadDir)) {
+                    mkdir($uploadDir, 0777, true);
+                }
+
+                $filePath = $uploadDir . $fileName;
+                if (file_put_contents($filePath, $imageData) !== false) {
+                    $dbImagePath = "Secure/Storage/Product/" . $fileName;
+                }
+            }
+        }
+
         self::$conn->beginTransaction();
 
         try {
@@ -363,7 +397,8 @@ class Productcontroller
                 "barcode"        => self::$userdata->barcode ?? null,
                 "cost_price"     => self::$userdata->cost_price ?? 0.00,
                 "sell_price"     => self::$userdata->unit_price ?? 0.00,
-                "stock_quantity" => self::$userdata->stock_quantity ?? 0
+                "stock_quantity" => self::$userdata->stock_quantity ?? 0,
+                "image"          => $dbImagePath
             ];
 
             $productModel->createProduct($productData);
@@ -378,7 +413,7 @@ class Productcontroller
                     mt_rand(0, 0xffff), mt_rand(0, 0xffff), mt_rand(0, 0xffff)
                 );
 
-                $stockLogged = $productModel->logStockMovement(
+                $productModel->logStockMovement(
                     $movementId,
                     $branchId,
                     $productId,
@@ -387,10 +422,6 @@ class Productcontroller
                     $initialStock,   
                     'Initial stock on creation'
                 );
-
-                if (!$stockLogged) {
-                    throw new Exception("Failed to log initial stock movement.");
-                }
             }
 
             $logModel->logActivity(
@@ -411,10 +442,71 @@ class Productcontroller
 
         } catch (Exception $e) {
             self::$conn->rollBack();
-
             Response::sendbody([
                 "status"  => 500,
                 "message" => "Failed to add product: " . $e->getMessage()
+            ]);
+        }
+    }
+
+    public function deleteProduct()
+    {
+        $token = $this->input->validate("deleteProduct");
+        $decodedToken = self::$auth->decode($token);
+        $userId   = $decodedToken->id ?? null;
+        $branchId = self::$userdata->branch_id ?? $decodedToken->branch_id ?? null;
+
+        $pData = self::$userdata;
+        $productModel = new Product(self::$conn);
+        $logModel = new Logs(self::$conn);
+
+        $productId = $pData->id ?? $pData->uuid ?? '';
+        $existingProduct = $productModel->getProductById($productId, $branchId);
+
+        if (!$existingProduct) {
+            Response::sendbody([
+                "status"  => 404,
+                "message" => "Product not found!"
+            ]);
+            return;
+        }
+
+        self::$conn->beginTransaction();
+
+        try {
+            if (!empty($existingProduct['image'])) {
+                $imageFullPath = __DIR__ . '/../../../' . str_replace('Secure/', '', $existingProduct['image']);
+                if (file_exists($imageFullPath)) {
+                    @unlink($imageFullPath);
+                }
+            }
+
+            $isDeleted = $productModel->deleteProductById($productId);
+
+            if (!$isDeleted) {
+                throw new Exception("Failed to delete product from database.");
+            }
+
+            $logModel->logActivity(
+                $branchId,
+                $userId,
+                'DELETE_PRODUCT',
+                "Deleted product '{$existingProduct['product_name']}'",
+                $_SERVER['REMOTE_ADDR'] ?? null
+            );
+
+            self::$conn->commit();
+
+            Response::sendbody([
+                "status"  => 200,
+                "message" => "Product deleted successfully!"
+            ]);
+
+        } catch (Exception $e) {
+            self::$conn->rollBack();
+            Response::sendbody([
+                "status"  => 500,
+                "message" => "Error deleting product: " . $e->getMessage()
             ]);
         }
     }
