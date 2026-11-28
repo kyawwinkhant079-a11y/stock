@@ -1,4 +1,30 @@
 const ShopsModule = {
+    // 1. Shop list request ကို render မတိုင်ခင် သီးသန့် function တစ်ခုအနေဖြင့် ရေးသားခြင်း
+    async fetchShopsList() {
+        try {
+            // Store ထဲမှ သို့မဟုတ် localStorage မှ Token ကို ယူခြင်း
+            const token = (typeof Store !== 'undefined' && Store.token) || localStorage.getItem('nexus_token') || localStorage.getItem('jwt_token') || '';
+
+            const response = await fetch('../index.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-TOKEN': token
+                },
+                body: JSON.stringify({
+                    action: "1003",
+                    token: token
+                })
+            });
+
+            const result = await response.json();
+            return result;
+        } catch (error) {
+            console.error("Failed to fetch shops:", error);
+            return { status: 500, message: "Network error: " + error.message };
+        }
+    },
+
     async render(container) {
         container.innerHTML = `
             <div class="space-y-6">
@@ -35,34 +61,43 @@ const ShopsModule = {
     },
 
     async loadShops() {
-        const res = await API.request('1003');
         const tbody = document.getElementById('shops-table-body');
         if (!tbody) return;
 
-        if (res.status === 200 && res.data) {
+        // render မတိုင်မီ တည်ဆောက်ထားသော fetchShopsList() ကို ခေါ်ယူခြင်း
+        const res = await this.fetchShopsList();
+
+        if (res && res.status === 200 && res.data) {
             if (res.data.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-500">No branches found.</td></tr>`;
                 return;
             }
 
-            tbody.innerHTML = res.data.map(s => `
-                <tr class="hover:bg-slate-900/40 transition">
-                    <td class="py-3 px-4 font-medium text-white">${s.name}</td>
-                    <td class="py-3 px-4 text-slate-300">${s.address || '-'}</td>
-                    <td class="py-3 px-4 text-slate-400 font-mono text-[11px]">${s.phone || '-'}</td>
-                    <td class="py-3 px-4 text-right space-x-1">
-                        <button onclick='ShopsModule.openModal(${JSON.stringify(s).replace(/"/g, '"')})' class="p-2 bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500/20 rounded-lg transition" title="Edit"><i class="fa-solid fa-pen"></i></button>
-                        <button onclick="ShopsModule.deleteShop('${s.id}')" class="p-2 bg-red-500/10 text-red-400 hover:bg-red-500/20 rounded-lg transition" title="Delete"><i class="fa-solid fa-trash"></i></button>
-                    </td>
-                </tr>
-            `).join('');
+            tbody.innerHTML = res.data.map(s => {
+                const name = s.name ? s.name.trim() : '';
+                const address = s.address ? s.address.trim() : '-';
+                const phone = s.phone ? s.phone.trim() : '-';
+
+                return `
+                    <tr class="hover:bg-slate-900/40 transition">
+                        <td class="py-3 px-4 font-medium text-white">${name}</td>
+                        <td class="py-3 px-4 text-slate-300">${address}</td>
+                        <td class="py-3 px-4 text-slate-400 font-mono text-[11px]">${phone}</td>
+                        <td class="py-3 px-4 text-right space-x-1">
+                            <button onclick='ShopsModule.openModal(${JSON.stringify(s).replace(/"/g, '"')})' class="p-2 bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500/20 rounded-lg transition" title="Edit"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="ShopsModule.deleteShop('${s.id}')" class="p-2 bg-red-500/10 text-red-400 hover:bg-red-500/20 rounded-lg transition" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
         } else {
-            tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-red-400">${res.message || 'Failed to load shops'}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-red-400">${res ? res.message : 'Failed to load shops'}</td></tr>`;
         }
     },
 
     openModal(shop = null) {
         const modal = document.getElementById('modal-container');
+        if (!modal) return;
         modal.classList.remove('hidden');
         modal.innerHTML = `
             <div class="glass-panel w-full max-w-md p-6 rounded-3xl border border-slate-800 shadow-2xl animate-fade-in">
@@ -98,40 +133,84 @@ const ShopsModule = {
         document.getElementById('shop-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const id = document.getElementById('form-shop-id').value;
-            const name = document.getElementById('form-shop-name').value;
-            const phone = document.getElementById('form-shop-phone').value;
+            const shop_name = document.getElementById('form-shop-name').value;
+            const phone_no = document.getElementById('form-shop-phone').value;
             const address = document.getElementById('form-shop-address').value;
+            
+            const token = (typeof Store !== 'undefined' && Store.token) || localStorage.getItem('nexus_token') || localStorage.getItem('jwt_token') || '';
 
-            const payload = { name, phone, address };
-            if (!id) {
-                const res = await API.request('1000', payload);
-                if (res.status === 200) {
-                    document.getElementById('modal-container').classList.add('hidden');
-                    this.loadShops();
-                } else {
-                    alert(res.message || 'Failed to add branch');
-                }
-            } else {
+            const payload = { 
+                action: id ? "1001" : "1000",
+                token: token,
+                shop_name, 
+                phone_no, 
+                address 
+            };
+
+            if (id) {
                 payload.id = id;
                 payload.uuid = id;
-                const res = await API.request('1001', payload);
+            }
+
+            try {
+                const response = await fetch('../index.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-TOKEN': token
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const res = await response.json();
+
                 if (res.status === 200) {
                     document.getElementById('modal-container').classList.add('hidden');
                     this.loadShops();
                 } else {
-                    alert(res.message || 'Failed to update branch');
+                    alert(res.message || 'Operation failed');
                 }
+            } catch (err) {
+                alert('Connection error: ' + err.message);
             }
         });
     },
 
     async deleteShop(id) {
         if (!confirm('Are you sure you want to delete this branch?')) return;
-        const res = await API.request('1002', { id, uuid: id });
-        if (res.status === 200) {
-            this.loadShops();
-        } else {
-            alert(res.message || 'Failed to delete branch');
+        
+        const token = (typeof Store !== 'undefined' && Store.token) || localStorage.getItem('nexus_token') || localStorage.getItem('jwt_token') || '';
+
+        try {
+            const response = await fetch('../index.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-TOKEN': token
+                },
+                body: JSON.stringify({
+                    action: "1002",
+                    token: token,
+                    id: id,
+                    uuid: id
+                })
+            });
+            const res = await response.json();
+
+            if (res.status === 200) {
+                this.loadShops();
+            } else {
+                alert(res.message || 'Failed to delete branch');
+            }
+        } catch (err) {
+            alert('Connection error: ' + err.message);
         }
     }
 };
+
+// မျက်နှာပြင် အလိုအလျောက် ဝင်ရောက်လာချိန် (သို့မဟုတ် Refresh လုပ်ချိန်) တွင် load ဖြစ်စေရန်
+window.addEventListener('DOMContentLoaded', () => {
+    const mainContainer = document.getElementById('main-content-area');
+    if (mainContainer && window.location.hash.includes('shops')) {
+        ShopsModule.render(mainContainer);
+    }
+});

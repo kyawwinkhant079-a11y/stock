@@ -86,7 +86,7 @@ const App = {
             const roleEl = document.getElementById('user-display-role');
             const avatarEl = document.getElementById('user-avatar-initial');
 
-            if (nameEl) nameEl.textContent = Store.currentUser.name || Store.currentUser.username || 'Admin';
+            if (nameEl) nameEl.textContent = Store.currentUser.token || Store.currentUser.token || 'Admin';
             if (roleEl) roleEl.textContent = Store.currentUser.role || 'Super Admin';
             if (avatarEl) {
                 const initials = (Store.currentUser.name || Store.currentUser.username || 'AD').substring(0, 2).toUpperCase();

@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POS & Inventory Management System</title>
+    <!-- Tailwind CSS CDN (Light Theme Optimized) -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans">
+
+    <!-- AUTHENTICATION WRAPPER (Login / Register) -->
+    <div id="authContainer" class="min-h-screen flex items-center justify-center p-4 bg-slate-100">
+        <div class="max-w-md w-full bg-white border border-slate-200 p-8 rounded-2xl shadow-xl">
+            <div class="text-center mb-6">
+                <h1 class="text-2xl font-bold text-indigo-600">
+                    <i class="fa-solid fa-cash-register mr-2"></i> POS System Portal
+                </h1>
+                <p class="text-xs text-slate-500 mt-1">Login (1102) သို့မဟုတ် Register (1101) ဖြင့် ဝင်ရောက်ပါ</p>
+            </div>
+
+            <!-- Tabs -->
+            <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200 mb-6">
+                <button onclick="switchAuthTab('login')" id="loginTabBtn" class="flex-1 py-2 text-xs font-medium rounded-lg transition text-indigo-600 bg-white shadow-sm">Login</button>
+                <button onclick="switchAuthTab('register')" id="registerTabBtn" class="flex-1 py-2 text-xs font-medium rounded-lg transition text-slate-500">Register</button>
+            </div>
+
+            <!-- Login Form (1102) -->
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Email Address</label>
+                    <input type="email" id="loginEmail" required placeholder="name@example.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Password</label>
+                    <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-xl text-sm transition shadow-md cursor-pointer">Login Now</button>
+            </form>
+
+            <!-- Register Form (1101) -->
+            <form id="registerForm" class="space-y-4" style="display: none;">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">User Name</label>
+                    <input type="text" id="regName" placeholder="John Doe" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Email Address</label>
+                    <input type="email" id="regEmail" placeholder="name@example.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Phone Number</label>
+                    <input type="text" id="regPhone" placeholder="09912345678" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Password</label>
+                    <input type="password" id="regPassword" placeholder="••••••••" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500">
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2.5 rounded-xl text-sm transition shadow-md cursor-pointer">Register Account</button>
+            </form>
+            <div id="authStatus" class="mt-4 text-xs text-center text-rose-500"></div>
+        </div>
+    </div>
+
+    <!-- MAIN DASHBOARD WRAPPER (Hidden until authenticated) -->
+    <div id="mainDashboard" class="hidden min-h-screen flex flex-col">
+        <!-- Top Navbar -->
+        <header class="bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center shadow-sm">
+            <div class="flex items-center gap-3">
+                <h1 class="text-xl font-bold text-indigo-600"><i class="fa-solid fa-store mr-2"></i> POS Manager</h1>
+                <span id="branchDisplayBadge" class="bg-indigo-50 text-indigo-700 text-xs px-2.5 py-1 rounded-full font-medium border border-indigo-100">Branch: Not Set</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="openBranchModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-3 py-2 rounded-lg font-medium transition cursor-pointer">
+                    <i class="fa-solid fa-code-branch mr-1"></i> Manage Branches (1000-1003)
+                </button>
+                <button onclick="logout()" class="bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs px-3 py-2 rounded-lg font-medium transition cursor-pointer">
+                    <i class="fa-solid fa-right-from-bracket mr-1"></i> Logout
+                </button>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <div class="bg-white border-b border-slate-200 px-6 flex gap-2 pt-2">
+            <button onclick="switchMainTab('pos')" id="navPos" class="px-4 py-2.5 text-xs font-semibold text-indigo-600 border-b-2 border-indigo-600 cursor-pointer">POS Checkout</button>
+            <button onclick="switchMainTab('products')" id="navProducts" class="px-4 py-2.5 text-xs font-semibold text-slate-500 hover:text-indigo-600 cursor-pointer">Products (CRUD)</button>
+            <button onclick="switchMainTab('categories')" id="navCategories" class="px-4 py-2.5 text-xs font-semibold text-slate-500 hover:text-indigo-600 cursor-pointer">Categories (CRUD)</button>
+            <button onclick="switchMainTab('sales')" id="navSales" class="px-4 py-2.5 text-xs font-semibold text-slate-500 hover:text-indigo-600 cursor-pointer">Sales History</button>
+        </div>
+
+        <!-- Content Body -->
+        <main class="flex-1 p-6 max-w-7xl mx-auto w-full">
+            
+            <!-- 1. POS CHECKOUT TAB -->
+            <div id="tabPos" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
+                    <div class="flex justify-between items-center mb-4 gap-3">
+                        <input type="text" id="posSearch" oninput="filterPosProducts()" placeholder="Search products by name or barcode..." class="bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 text-sm w-full focus:outline-none focus:border-indigo-500">
+                        <select id="posCatFilter" onchange="filterPosProducts()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                            <option value="">All Categories</option>
+                        </select>
+                    </div>
+                    <div id="posProductGrid" class="grid grid-cols-2 md:grid-cols-3 gap-4 overflow-y-auto max-h-[500px] p-1">
+                        <!-- Product cards injected here -->
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <h2 class="text-md font-bold text-slate-800 mb-3"><i class="fa-solid fa-cart-shopping mr-2"></i> Current Cart</h2>
+                        <div id="cartItemsList" class="divide-y divide-slate-100 max-h-[300px] overflow-y-auto mb-4">
+                            <p class="text-xs text-slate-400 text-center py-6">Cart is empty</p>
+                        </div>
+                    </div>
+                    <div class="border-t border-slate-200 pt-4 space-y-3">
+                        <div class="flex justify-between text-sm"><span>Total:</span> <span id="cartTotal" class="font-bold">0.00</span></div>
+                        <div class="flex justify-between text-sm"><span>Discount:</span> <input type="number" id="cartDiscount" value="0" oninput="updateCartCalculation()" class="w-24 text-right bg-slate-50 border rounded px-2 py-1 text-xs"></div>
+                        <div class="flex justify-between text-base font-bold text-indigo-600"><span>Final Amount:</span> <span id="cartFinal">0.00</span></div>
+                        <select id="cartPayment" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                            <option value="Cash">Cash</option>
+                            <option value="KBZPay">KBZPay</option>
+                            <option value="AYA Pay">AYA Pay</option>
+                        </select>
+                        <button onclick="processCheckout()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-xl text-sm transition cursor-pointer shadow-md">Complete Checkout (1120)</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. PRODUCTS TAB (CRUD + Dropdown + Search + Filter) -->
+            <div id="tabProducts" class="hidden space-y-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <h2 id="productFormTitle" class="text-md font-bold text-indigo-600 mb-4"><i class="fa-solid fa-plus-circle mr-2"></i> Add New Product (1108)</h2>
+                    <form id="productForm" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <input type="hidden" id="editProductId">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Product Name *</label>
+                            <input type="text" id="prodName" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Category (Dropdown) *</label>
+                            <select id="prodCategorySelect" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                                <option value="">Select Category</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Barcode</label>
+                            <input type="text" id="prodBarcode" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Cost Price *</label>
+                            <input type="number" step="0.01" id="prodCost" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Sale Price *</label>
+                            <input type="number" step="0.01" id="prodPrice" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Initial Stock</label>
+                            <input type="number" id="prodStock" value="0" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Product Image</label>
+                            <input type="file" id="prodImageFile" accept="image/*" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700">
+                        </div>
+                        <div class="flex items-end gap-2">
+                            <button type="submit" id="prodSaveBtn" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 px-4 rounded-xl text-sm transition cursor-pointer">Save Product</button>
+                            <button type="button" id="prodCancelBtn" onclick="resetProductForm()" style="display:none;" class="bg-slate-200 hover:bg-slate-300 text-slate-700 py-2 px-3 rounded-xl text-sm cursor-pointer">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-3">
+                        <h2 class="text-md font-bold text-slate-800"><i class="fa-solid fa-list mr-2"></i> Products List (1110)[cite: 25]</h2>
+                        <div class="flex gap-3 w-full md:w-auto">
+                            <input type="text" id="productSearchInput" oninput="renderProductsTable()" placeholder="Search products..." class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs w-full md:w-64">
+                            <select id="productFilterCat" onchange="renderProductsTable()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs">
+                                <option value="">Filter Category</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
+                                    <th class="py-3 px-3">Name</th>
+                                    <th class="py-3 px-3">Category</th>
+                                    <th class="py-3 px-3">Barcode</th>
+                                    <th class="py-3 px-3">Price</th>
+                                    <th class="py-3 px-3">Stock</th>
+                                    <th class="py-3 px-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="productsTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. CATEGORIES TAB (CRUD) -->
+            <div id="tabCategories" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit">
+                    <h2 id="catFormTitle" class="text-md font-bold text-indigo-600 mb-4"><i class="fa-solid fa-plus-circle mr-2"></i> Add Category (1104)[cite: 25]</h2>
+                    <form id="categoryForm" class="space-y-4">
+                        <input type="hidden" id="editCatId">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Category Name *</label>
+                            <input type="text" id="catName" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Image</label>
+                            <input type="file" id="catImageFile" accept="image/*" class="w-full text-xs text-slate-500">
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="submit" id="catSaveBtn" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-xl text-sm cursor-pointer">Save Category</button>
+                            <button type="button" id="catCancelBtn" onclick="resetCategoryForm()" style="display:none;" class="bg-slate-200 hover:bg-slate-300 text-slate-700 py-2.5 px-4 rounded-xl text-sm cursor-pointer">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <h2 class="text-md font-bold text-slate-800 mb-4"><i class="fa-solid fa-list mr-2"></i> Categories List (1105)[cite: 25]</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
+                                    <th class="py-3 px-3">Name</th>
+                                    <th class="py-3 px-3">Branch ID</th>
+                                    <th class="py-3 px-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="categoriesTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. SALES HISTORY TAB -->
+            <div id="tabSales" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <h2 class="text-md font-bold text-slate-800 mb-4"><i class="fa-solid fa-clock-rotate-left mr-2"></i> Sales History (1122)</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
+                                <th class="py-3 px-3">Sale ID</th>
+                                <th class="py-3 px-3">Final Amount</th>
+                                <th class="py-3 px-3">Payment</th>
+                                <th class="py-3 px-3">Date</th>
+                                <th class="py-3 px-3 text-right">Invoice</th>
+                            </tr>
+                        </thead>
+                        <tbody id="salesTableBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- BRANCH MODAL -->
+    <div id="branchModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-white max-w-lg w-full p-6 rounded-2xl shadow-xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+                <h3 class="font-bold text-slate-800">Branch Management (1000 - 1003)</h3>
+                <button onclick="closeBranchModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="branchForm" class="space-y-3">
+                <input type="hidden" id="branchId">
+                <input type="text" id="branchName" required placeholder="Branch / Shop Name" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                <input type="text" id="branchPhone" required placeholder="Phone Number" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                <textarea id="branchAddress" required placeholder="Address" rows="2" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"></textarea>
+                <button type="submit" class="w-full bg-indigo-600 text-white py-2 rounded-xl text-sm font-medium cursor-pointer">Save Branch</button>
+            </form>
+            <div class="border-t border-slate-200 pt-3">
+                <h4 class="text-xs font-semibold text-slate-500 mb-2">Existing Branches (Select Active Branch)</h4>
+                <div id="branchListContainer" class="space-y-2 max-h-40 overflow-y-auto"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT APP LOGIC -->
+    <script>
+        const API_URL = 'index.php';
+        let authToken = localStorage.getItem("jwt_token") || "";
+        let currentBranchId = localStorage.getItem("branch_id") || "";
+        let categoriesData = [];
+        let productsData = [];
+        let cart = [];
+
+        document.addEventListener("DOMContentLoaded", () => {
+            if (authToken) {
+                checkAuthAndLoad();
+            }
+
+            // Auth Forms
+            document.getElementById("loginForm").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const res = await callApi("1102", {
+                    email: document.getElementById("loginEmail").value,
+                    password: document.getElementById("loginPassword").value
+                });
+                if (res && res.status === 200) {
+                    authToken = res.token || localStorage.getItem("jwt_token");
+                    if(authToken) localStorage.setItem("jwt_token", authToken);
+                    checkAuthAndLoad();
+                } else {
+                    document.getElementById("authStatus").textContent = res?.message || "Login failed";
+                }
+            });
+
+            document.getElementById("registerForm").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const res = await callApi("1101", {
+                    name: document.getElementById("regName").value,
+                    email: document.getElementById("regEmail").value,
+                    phone: document.getElementById("regPhone").value,
+                    password: document.getElementById("regPassword").value
+                });
+                if (res && res.status === 200) {
+                    alert("Registration successful! Please login.");
+                    switchAuthTab('login');
+                } else {
+                    document.getElementById("authStatus").textContent = res?.message || "Registration failed";
+                }
+            });
+
+            // Category Form Submit (1104 / 1106)[cite: 25]
+            document.getElementById("categoryForm").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const id = document.getElementById("editCatId").value;
+                const name = document.getElementById("catName").value;
+                const file = document.getElementById("catImageFile").files[0];
+                let image_base64 = file ? await toBase64(file) : null;
+
+                const action = id ? "1106" : "1104";
+                const payload = id ? { id, uuid: id, name, image_base64 } : { name, image_base64 };
+                const res = await callApi(action, payload);
+                if (res && res.status === 200) {
+                    resetCategoryForm();
+                    loadCategories();
+                }
+            });
+
+            // Product Form Submit (1108 / 1114)[cite: 25]
+            document.getElementById("productForm").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const id = document.getElementById("editProductId").value;
+                const product_name = document.getElementById("prodName").value;
+                const category_id = document.getElementById("prodCategorySelect").value;
+                const barcode = document.getElementById("prodBarcode").value;
+                const cost_price = parseFloat(document.getElementById("prodCost").value);
+                const unit_price = parseFloat(document.getElementById("prodPrice").value);
+                const stock_quantity = parseInt(document.getElementById("prodStock").value) || 0;
+                const file = document.getElementById("prodImageFile").files[0];
+                let image_base64 = file ? await toBase64(file) : null;
+
+                const action = id ? "1114" : "1108";
+                const payload = id ? 
+                    { id, uuid: id, product_name, category_id, barcode, cost_price, unit_price, image_base64 } :
+                    { product_name, category_id, barcode, cost_price, unit_price, stock_quantity, image_base64 };
+
+                const res = await callApi(action, payload);
+                if (res && res.status === 200) {
+                    resetProductForm();
+                    loadProducts();
+                }
+            });
+
+            // Branch Form Submit (1000 / 1001)
+            document.getElementById("branchForm").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const id = document.getElementById("branchId").value;
+                const shop_name = document.getElementById("branchName").value;
+                const phone_no = document.getElementById("branchPhone").value;
+                const address = document.getElementById("branchAddress").value;
+
+                const action = id ? "1001" : "1000";
+                const payload = id ? { id, uuid: id, shop_name, phone_no, address } : { shop_name, phone_no, address };
+                const res = await callApi(action, payload);
+                if (res && res.status === 200) {
+                    document.getElementById("branchForm").reset();
+                    document.getElementById("branchId").value = "";
+                    loadBranches();
+                }
+            });
+        });
+
+        async function callApi(actionCode, data = {}) {
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-TOKEN': authToken },
+                    body: JSON.stringify({ action: actionCode, token: authToken, branch_id: currentBranchId, ...data })
+                });
+                const tokenHeader = response.headers.get('X-TOKEN') || response.headers.get('Authorization');
+                if (tokenHeader) {
+                    authToken = tokenHeader;
+                    localStorage.setItem("jwt_token", authToken);
+                }
+                return await response.json();
+            } catch (err) {
+                console.error(err);
+                return { status: 500, message: err.message };
+            }
+        }
+
+        async function checkAuthAndLoad() {
+            const res = await callApi("1103"); // Auth check
+            if (res && res.status === 200) {
+                document.getElementById("authContainer").classList.add("hidden");
+                document.getElementById("mainDashboard").classList.remove("hidden");
+                updateBranchBadge();
+                loadCategories();
+                loadProducts();
+            } else {
+                logout();
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem("jwt_token");
+            authToken = "";
+            document.getElementById("mainDashboard").classList.add("hidden");
+            document.getElementById("authContainer").classList.remove("hidden");
+        }
+
+        function switchAuthTab(tab) {
+            if (tab === 'login') {
+                document.getElementById("loginForm").style.display = "block";
+                document.getElementById("registerForm").style.display = "none";
+                document.getElementById("loginTabBtn").className = "flex-1 py-2 text-xs font-medium rounded-lg transition text-indigo-600 bg-white shadow-sm";
+                document.getElementById("registerTabBtn").className = "flex-1 py-2 text-xs font-medium rounded-lg transition text-slate-500";
+            } else {
+                document.getElementById("loginForm").style.display = "none";
+                document.getElementById("registerForm").style.display = "block";
+                document.getElementById("registerTabBtn").className = "flex-1 py-2 text-xs font-medium rounded-lg transition text-indigo-600 bg-white shadow-sm";
+                document.getElementById("loginTabBtn").className = "flex-1 py-2 text-xs font-medium rounded-lg transition text-slate-500";
+            }
+        }
+
+        function switchMainTab(tab) {
+            ['pos', 'products', 'categories', 'sales'].forEach(t => {
+                document.getElementById("tab" + t.charAt(0).toUpperCase() + t.slice(1)).classList.add("hidden");
+                document.getElementById("nav" + t.charAt(0).toUpperCase() + t.slice(1)).className = "px-4 py-2.5 text-xs font-semibold text-slate-500 hover:text-indigo-600 cursor-pointer";
+            });
+            document.getElementById("tab" + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.remove("hidden");
+            document.getElementById("nav" + tab.charAt(0).toUpperCase() + tab.slice(1)).className = "px-4 py-2.5 text-xs font-semibold text-indigo-600 border-b-2 border-indigo-600 cursor-pointer";
+
+            if (tab === 'sales') loadSalesHistory();
+            if (tab === 'products' || tab === 'pos') { loadCategories(); loadProducts(); }
+        }
+
+        // Branch Modal Management
+        function openBranchModal() {
+            document.getElementById("branchModal").classList.remove("hidden");
+            loadBranches();
+        }
+        function closeBranchModal() {
+            document.getElementById("branchModal").classList.add("hidden");
+        }
+        async function loadBranches() {
+            const res = await callApi("1003");
+            const container = document.getElementById("branchListContainer");
+            if (res && res.status === 200) {
+                container.innerHTML = "";
+                res.data.forEach(b => {
+                    const active = b.id === currentBranchId ? 'bg-indigo-50 border-indigo-300' : 'bg-slate-50 border-slate-200';
+                    container.innerHTML += `
+                        <div class="flex justify-between items-center p-2.5 rounded-xl border ${active} text-xs">
+                            <div><span class="font-bold">${b.name}</span> <span class="text-slate-400 block">${b.address}</span></div>
+                            <div class="space-x-1">
+                                <button onclick="setActiveBranch('${b.id}', '${b.name.replace(/'/g, "\\'")}')" class="bg-indigo-600 text-white px-2.5 py-1 rounded-lg cursor-pointer">Select</button>
+                                <button onclick="deleteBranch('${b.id}')" class="bg-rose-100 text-rose-600 px-2 py-1 rounded-lg cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+        }
+        function setActiveBranch(id, name) {
+            currentBranchId = id;
+            localStorage.setItem("branch_id", id);
+            updateBranchBadge();
+            closeBranchModal();
+            loadProducts();
+        }
+        function updateBranchBadge() {
+            const badge = document.getElementById("branchDisplayBadge");
+            badge.textContent = currentBranchId ? `Branch ID: ${currentBranchId.substring(0,8)}...` : "Branch: Not Set";
+        }
+        async function deleteBranch(id) {
+            if(!confirm("Delete branch?")) return;
+            const res = await callApi("1002", { id, uuid: id });
+            if(res && res.status === 200) loadBranches();
+        }
+
+        // CATEGORIES LOGIC (CRUD + Dropdowns)
+        async function loadCategories() {
+            const res = await callApi("1105"); //[cite: 25]
+            if (res && res.status === 200) {
+                categoriesData = res.data;
+                renderCategoriesTable();
+                populateCategoryDropdowns();
+            }
+        }
+        function renderCategoriesTable() {
+            const tbody = document.getElementById("categoriesTableBody");
+            tbody.innerHTML = "";
+            categoriesData.forEach(c => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-3 font-medium">${c.name}</td>
+                        <td class="py-3 px-3 text-xs text-slate-400 font-mono">${c.branch_id || '-'}</td>
+                        <td class="py-3 px-3 text-right space-x-1">
+                            <button onclick="editCategory('${c.id}', '${c.name.replace(/'/g, "\\'")}')" class="text-amber-600 bg-amber-50 px-2 py-1 rounded text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="deleteCategory('${c.id}')" class="text-rose-600 bg-rose-50 px-2 py-1 rounded text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+        function populateCategoryDropdowns() {
+            const prodSelect = document.getElementById("prodCategorySelect");
+            const filterSelect = document.getElementById("productFilterCat");
+            const posFilter = document.getElementById("posCatFilter");
+
+            let opts = `<option value="">Select Category</option>`;
+            let filterOpts = `<option value="">Filter Category</option>`;
+            categoriesData.forEach(c => {
+                opts += `<option value="${c.id}">${c.name}</option>`;
+                filterOpts += `<option value="${c.id}">${c.name}</option>`;
+            });
+            prodSelect.innerHTML = opts;
+            filterSelect.innerHTML = filterOpts;
+            posFilter.innerHTML = filterOpts;
+        }
+        async function deleteCategory(id) {
+            if(!confirm("Delete category?")) return;
+            const res = await callApi("1117", { id, uuid: id });[cite: 25]
+            if(res && res.status === 200) loadCategories();
+        }
+        function editCategory(id, name) {
+            document.getElementById("editCatId").value = id;
+            document.getElementById("catName").value = name;
+            document.getElementById("catFormTitle").innerHTML = `<i class="fa-solid fa-pen-to-square mr-2"></i> Edit Category (1106)[cite: 25]`;
+            document.getElementById("catSaveBtn").textContent = "Update Category";
+            document.getElementById("catCancelBtn").style.display = "inline-block";
+        }
+        function resetCategoryForm() {
+            document.getElementById("categoryForm").reset();
+            document.getElementById("editCatId").value = "";
+            document.getElementById("catFormTitle").innerHTML = `<i class="fa-solid fa-plus-circle mr-2"></i> Add Category (1104)[cite: 25]`;
+            document.getElementById("catSaveBtn").textContent = "Save Category";
+            document.getElementById("catCancelBtn").style.display = "none";
+        }
+
+        // PRODUCTS LOGIC (CRUD + Search + Filter)
+        async function loadProducts() {
+            const res = await callApi("1110"); //[cite: 25]
+            if (res && res.status === 200) {
+                productsData = res.data;
+                renderProductsTable();
+                renderPosProducts();
+            }
+        }
+        function renderProductsTable() {
+            const tbody = document.getElementById("productsTableBody");
+            const search = document.getElementById("productSearchInput").value.toLowerCase();
+            const catFilter = document.getElementById("productFilterCat").value;
+
+            tbody.innerHTML = "";
+            const filtered = productsData.filter(p => {
+                const matchSearch = p.product_name.toLowerCase().includes(search) || (p.barcode && p.barcode.toLowerCase().includes(search));
+                const matchCat = !catFilter || p.category_id === catFilter;
+                return matchSearch && matchCat;
+            });
+
+            filtered.forEach(p => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-3 font-medium">${p.product_name}</td>
+                        <td class="py-3 px-3 text-xs text-slate-500">${p.category_name || '-'}</td>
+                        <td class="py-3 px-3 text-xs font-mono">${p.barcode || '-'}</td>
+                        <td class="py-3 px-3 text-indigo-600 font-semibold">${p.unit_price}</td>
+                        <td class="py-3 px-3">${p.stock_quantity ?? 0}</td>
+                        <td class="py-3 px-3 text-right space-x-1">
+                            <button onclick="editProduct('${p.id}', '${p.product_name.replace(/'/g, "\\'")}', '${p.category_id}', '${p.barcode || ''}', '${p.cost_price}', '${p.unit_price}')" class="text-amber-600 bg-amber-50 px-2 py-1 rounded text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="deleteProduct('${p.id}')" class="text-rose-600 bg-rose-50 px-2 py-1 rounded text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+        async function deleteProduct(id) {
+            if(!confirm("Delete product?")) return;
+            const res = await callApi("1116", { id, uuid: id });[cite: 25]
+            if(res && res.status === 200) loadProducts();
+        }
+        function editProduct(id, name, catId, barcode, cost, price) {
+            document.getElementById("editProductId").value = id;
+            document.getElementById("prodName").value = name;
+            document.getElementById("prodCategorySelect").value = catId;
+            document.getElementById("prodBarcode").value = barcode;
+            document.getElementById("prodCost").value = cost;
+            document.getElementById("prodPrice").value = price;
+            document.getElementById("prodStock").parentElement.style.display = "none";
+            
+            document.getElementById("productFormTitle").innerHTML = `<i class="fa-solid fa-pen-to-square mr-2"></i> Edit Product (1114)[cite: 25]`;
+            document.getElementById("prodSaveBtn").textContent = "Update Product";
+            document.getElementById("prodCancelBtn").style.display = "inline-block";
+        }
+        function resetProductForm() {
+            document.getElementById("productForm").reset();
+            document.getElementById("editProductId").value = "";
+            document.getElementById("prodStock").parentElement.style.display = "block";
+            document.getElementById("productFormTitle").innerHTML = `<i class="fa-solid fa-plus-circle mr-2"></i> Add New Product (1108)[cite: 25]`;
+            document.getElementById("prodSaveBtn").textContent = "Save Product";
+            document.getElementById("prodCancelBtn").style.display = "none";
+        }
+
+        // POS & CART LOGIC
+        function renderPosProducts() {
+            const grid = document.getElementById("posProductGrid");
+            const search = document.getElementById("posSearch").value.toLowerCase();
+            const catFilter = document.getElementById("posCatFilter").value;
+
+            grid.innerHTML = "";
+            const filtered = productsData.filter(p => {
+                const matchSearch = p.product_name.toLowerCase().includes(search) || (p.barcode && p.barcode.toLowerCase().includes(search));
+                const matchCat = !catFilter || p.category_id === catFilter;
+                return matchSearch && matchCat;
+            });
+
+            filtered.forEach(p => {
+                grid.innerHTML += `
+                    <div onclick="addToCart('${p.id}', '${p.product_name.replace(/'/g, "\\'")}', ${p.unit_price}, ${p.stock_quantity ?? 0})" class="bg-slate-50 border border-slate-200 p-3 rounded-xl hover:border-indigo-500 cursor-pointer transition flex flex-col justify-between">
+                        <div>
+                            <h4 class="font-bold text-sm text-slate-800">${p.product_name}</h4>
+                            <span class="text-xs text-slate-400">Stock: ${p.stock_quantity ?? 0}</span>
+                        </div>
+                        <div class="mt-3 flex justify-between items-center">
+                            <span class="text-indigo-600 font-bold text-sm">${p.unit_price}</span>
+                            <span class="bg-indigo-100 text-indigo-700 text-[10px] px-2 py-0.5 rounded-full">Add</span>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+        function filterPosProducts() { renderPosProducts(); }
+
+        function addToCart(id, name, price, stock) {
+            const existing = cart.find(item => item.product_id === id);
+            if (existing) {
+                if (existing.quantity + 1 > stock) { alert("Insufficient stock!"); return; }
+                existing.quantity += 1;
+            } else {
+                if (stock <= 0) { alert("Out of stock!"); return; }
+                cart.push({ product_id: id, product_name: name, unit_price: price, quantity: 1, max_stock: stock });
+            }
+            renderCart();
+        }
+
+        function renderCart() {
+            const list = document.getElementById("cartItemsList");
+            if (cart.length === 0) {
+                list.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Cart is empty</p>`;
+                updateCartCalculation();
+                return;
+            }
+            list.innerHTML = "";
+            cart.forEach((item, index) => {
+                list.innerHTML += `
+                    <div class="py-2 flex justify-between items-center text-xs">
+                        <div>
+                            <span class="font-bold block">${item.product_name}</span>
+                            <span class="text-slate-400">${item.unit_price} x ${item.quantity}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-semibold">${(item.unit_price * item.quantity).toFixed(2)}</span>
+                            <button onclick="removeFromCart(${index})" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                `;
+            });
+            updateCartCalculation();
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            renderCart();
+        }
+
+        function updateCartCalculation() {
+            let total = cart.reduce((sum, item) => sum + (item.unit_price * item.quantity), 0);
+            let discount = parseFloat(document.getElementById("cartDiscount").value) || 0;
+            let final = Math.max(0, total - discount);
+
+            document.getElementById("cartTotal").textContent = total.toFixed(2);
+            document.getElementById("cartFinal").textContent = final.toFixed(2);
+        }
+
+        async function processCheckout() {
+            if (cart.length === 0) { alert("Cart is empty!"); return; }
+            if (!currentBranchId) { alert("Please select a branch first!"); openBranchModal(); return; }
+
+            let total = cart.reduce((sum, item) => sum + (item.unit_price * item.quantity), 0);
+            let discount = parseFloat(document.getElementById("cartDiscount").value) || 0;
+            let final = total - discount;
+            let payment = document.getElementById("cartPayment").value;
+
+            const res = await callApi("1120", {
+                total_amount: total,
+                discount: discount,
+                final_amount: final,
+                payment_method: payment,
+                items: cart.map(i => ({ product_id: i.product_id, quantity: i.quantity, unit_price: i.unit_price }))
+            });
+
+            if (res && res.status === 200) {
+                alert("Checkout completed successfully!");
+                cart = [];
+                renderCart();
+                loadProducts();
+            } else {
+                alert("Checkout failed: " + (res?.message || "Unknown error"));
+            }
+        }
+
+        // SALES HISTORY
+        async function loadSalesHistory() {
+            const res = await callApi("1122"); //
+            const tbody = document.getElementById("salesTableBody");
+            if (res && res.status === 200) {
+                tbody.innerHTML = "";
+                res.data.forEach(s => {
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-3 px-3 font-mono text-xs">${s.id}</td>
+                            <td class="py-3 px-3 font-bold text-indigo-600">${s.final_amount}</td>
+                            <td class="py-3 px-3">${s.payment_method}</td>
+                            <td class="py-3 px-3 text-xs text-slate-500">${s.created_at}</td>
+                            <td class="py-3 px-3 text-right">
+                                <button onclick="viewSaleDetail('${s.id}')" class="bg-indigo-50 text-indigo-600 px-2.5 py-1 rounded text-xs cursor-pointer"><i class="fa-solid fa-eye"></i> Invoice (1121)</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+        }
+
+        async function viewSaleDetail(saleId) {
+            const res = await callApi("1121", { sale_id: saleId }); //
+            if (res && res.status === 200) {
+                alert(`Invoice Details:\nSale ID: ${res.data.id}\nFinal Amount: ${res.data.final_amount}\nPayment: ${res.data.payment_method}\nItems count: ${res.data.items?.length || 0}`);
+            }
+        }
+
+        const toBase64 = file => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = error => reject(error);
+        });
+    </script>
+</body>
+</html>

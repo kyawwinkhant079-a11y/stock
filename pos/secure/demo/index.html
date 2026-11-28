@@ -40,54 +40,134 @@
         <i class="fa-solid fa-wifi-slash"></i> Offline Mode: Working with local cache & IndexedDB sync.
     </div>
 
-    <!-- AUTHENTICATION VIEW -->
+    <!-- AUTHENTICATION VIEW (LOGIN & REGISTER CONTAINER) -->
     <div id="auth-view" class="fixed inset-0 z-50 flex items-center justify-center bg-darkBg/95 backdrop-blur-xl p-4">
         <div class="glass-panel w-full max-w-md p-8 rounded-3xl shadow-2xl border border-white/10 relative overflow-hidden">
             <div class="absolute -top-24 -right-24 w-48 h-48 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
             <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
-            <div class="text-center mb-8">
-                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-cyan-500 to-amber-500 text-slate-950 text-2xl font-black shadow-lg mb-4">
-                    <i class="fa-solid fa-cash-register"></i>
+            <!-- LOGIN FORM SCREEN -->
+            <div id="login-screen-container">
+                <div class="text-center mb-8">
+                    <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-cyan-500 to-amber-500 text-slate-950 text-2xl font-black shadow-lg mb-4">
+                        <i class="fa-solid fa-cash-register"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold tracking-tight text-white">NexusPOS Enterprise</h1>
+                    <p class="text-xs text-slate-400 mt-1">Multi-Branch Inventory & POS System</p>
                 </div>
-                <h1 class="text-2xl font-bold tracking-tight text-white">NexusPOS Enterprise</h1>
-                <p class="text-xs text-slate-400 mt-1">Multi-Branch Inventory & POS System</p>
+
+                <form id="login-form" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Email Address</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400"><i class="fa-regular fa-envelope"></i></span>
+                            <input type="email" id="login-email" required value="admin@nexuspos.com" class="w-full pl-10 pr-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-sm focus:outline-none focus:border-cyan-500 transition text-white">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Password</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400"><i class="fa-regular fa-lock"></i></span>
+                            <input type="password" id="login-password" required value="password123" class="w-full pl-10 pr-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-sm focus:outline-none focus:border-cyan-500 transition text-white">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-3 px-4 bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-400 hover:to-cyan-500 text-slate-950 font-bold rounded-xl shadow-lg shadow-cyan-500/20 transition transform active:scale-95 text-sm mt-2">
+                        Secure Login
+                    </button>
+                </form>
+
+                <!-- Switch to Register Screen Toggle Button -->
+                <div class="text-center mt-6">
+                    <p class="text-xs text-slate-400">
+                        If you don't have an account? 
+                        <button type="button" onclick="toggleAuthScreen('register')" class="text-cyan-400 hover:text-cyan-300 font-semibold ml-1 underline focus:outline-none">
+                            Please Register
+                        </button>
+                    </p>
+                </div>
             </div>
 
-            <form id="login-form" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-medium text-slate-300 mb-1">Email Address</label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400"><i class="fa-regular fa-envelope"></i></span>
-                        <input type="email" id="login-email" required value="admin@nexuspos.com" class="w-full pl-10 pr-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-sm focus:outline-none focus:border-cyan-500 transition text-white">
+            <!-- REGISTER FORM SCREEN (Hidden by default) -->
+            <div id="register-screen-container" class="hidden">
+                <div class="text-center mb-8">
+                    <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-500 to-cyan-500 text-slate-950 text-2xl font-black shadow-lg mb-4">
+                        <i class="fa-solid fa-user-plus"></i>
                     </div>
+                    <h1 class="text-2xl font-bold tracking-tight text-white">Create Account</h1>
+                    <p class="text-xs text-slate-400 mt-1">Register a new enterprise account</p>
                 </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-300 mb-1">Password</label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400"><i class="fa-regular fa-lock"></i></span>
-                        <input type="password" id="login-password" required value="password123" class="w-full pl-10 pr-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-sm focus:outline-none focus:border-cyan-500 transition text-white">
+
+                <!-- index.html ထဲရှိ register-form အထဲတွင် ထည့်ရန် -->
+                <form id="register-form" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Full Name</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400"><i class="fa-regular fa-user"></i></span>
+                            <input type="text" id="reg-name" required placeholder="Enter your name" class="w-full pl-10 pr-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-sm focus:outline-none focus:border-cyan-500 transition text-white">
+                        </div>
                     </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Email Address</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400"><i class="fa-regular fa-envelope"></i></span>
+                            <input type="email" id="reg-email" required placeholder="name@example.com" class="w-full pl-10 pr-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-sm focus:outline-none focus:border-cyan-500 transition text-white">
+                        </div>
+                    </div>
+                    <!-- ဖုန်းနံပါတ် input အသစ်ထည့်သွင်းရန် -->
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Phone Number</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400"><i class="fa-regular fa-phone"></i></span>
+                            <input type="text" id="reg-phone" required placeholder="09912345678" class="w-full pl-10 pr-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-sm focus:outline-none focus:border-cyan-500 transition text-white">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Password</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400"><i class="fa-regular fa-lock"></i></span>
+                            <input type="password" id="reg-password" required placeholder="••••••••" class="w-full pl-10 pr-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-sm focus:outline-none focus:border-cyan-500 transition text-white">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-3 px-4 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold rounded-xl shadow-lg shadow-amber-500/20 transition transform active:scale-95 text-sm mt-2">
+                        Register Account
+                    </button>
+                </form>
+
+                <!-- Switch back to Login Screen Toggle Button -->
+                <div class="text-center mt-6">
+                    <p class="text-xs text-slate-400">
+                        Already have an account? 
+                        <button type="button" onclick="toggleAuthScreen('login')" class="text-amber-400 hover:text-amber-300 font-semibold ml-1 underline focus:outline-none">
+                            Please Login
+                        </button>
+                    </p>
                 </div>
-                <button type="submit" class="w-full py-3 px-4 bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-400 hover:to-cyan-500 text-slate-950 font-bold rounded-xl shadow-lg shadow-cyan-500/20 transition transform active:scale-95 text-sm mt-2">
-                    Secure Login
-                </button>
-            </form>
+            </div>
+
         </div>
     </div>
 
     <!-- MAIN APP SHELL -->
-    <div id="app-wrapper" class="hidden flex h-screen overflow-hidden">
+    <div id="app-wrapper" class="hidden flex h-screen overflow-hidden relative">
+        
+        <!-- Mobile Sidebar Backdrop Overlay -->
+        <div id="sidebar-overlay" onclick="toggleMobileMenu()" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 md:hidden hidden transition-opacity"></div>
+
         <!-- Sidebar -->
-        <aside class="hidden md:flex flex-col w-64 glass-panel border-r border-slate-800 z-30">
-            <div class="p-6 flex items-center gap-3 border-b border-slate-800/60">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-amber-500 flex items-center justify-center text-slate-950 font-black shadow-md">
-                    <i class="fa-solid fa-cube"></i>
+        <aside id="app-sidebar" class="fixed inset-y-0 left-0 transform -translate-x-full md:translate-x-0 md:static flex flex-col w-72 md:w-64 glass-panel border-r border-slate-800 z-40 transition-transform duration-300 ease-in-out">
+            <div class="p-6 flex items-center justify-between border-b border-slate-800/60">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-amber-500 flex items-center justify-center text-slate-950 font-black shadow-md">
+                        <i class="fa-solid fa-cube"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-sm tracking-wide text-white">NexusPOS</h2>
+                        <span id="sidebar-branch-name" class="text-[10px] text-cyan-400 font-semibold tracking-wider uppercase">Downtown Branch</span>
+                    </div>
                 </div>
-                <div>
-                    <h2 class="font-bold text-sm tracking-wide text-white">NexusPOS</h2>
-                    <span id="sidebar-branch-name" class="text-[10px] text-cyan-400 font-semibold tracking-wider uppercase">Downtown Branch</span>
-                </div>
+                <button onclick="toggleMobileMenu()" class="md:hidden text-slate-400 hover:text-white p-2">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
             </div>
 
             <nav class="flex-1 p-4 space-y-1 overflow-y-auto" id="sidebar-nav">
@@ -109,34 +189,63 @@
         </aside>
 
         <!-- Main Workspace -->
-        <main class="flex-1 flex flex-col h-screen overflow-hidden bg-gradient-to-br from-darkBg via-slate-950 to-slate-900">
-            <header class="glass-panel h-16 border-b border-slate-800/80 px-6 flex items-center justify-between z-20">
-                <h2 id="current-page-title" class="text-lg font-bold text-white tracking-tight">POS Terminal</h2>
+        <main class="flex-1 flex flex-col h-screen overflow-hidden bg-gradient-to-br from-darkBg via-slate-950 to-slate-900 w-full">
+            <header class="glass-panel h-16 border-b border-slate-800/80 px-4 md:px-6 flex items-center justify-between z-20 shrink-0">
                 <div class="flex items-center gap-3">
-                    <select id="branch-selector" onchange="App.changeBranch(this.value)" class="bg-slate-900/60 border border-slate-800 px-3 py-1.5 rounded-xl text-xs text-white focus:outline-none">
+                    <button onclick="toggleMobileMenu()" class="md:hidden text-slate-300 hover:text-cyan-400 p-2 focus:outline-none transition">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                    <h2 id="current-page-title" class="text-base md:text-lg font-bold text-white tracking-tight truncate">POS Terminal</h2>
+                </div>
+
+                <div class="flex items-center gap-2 md:gap-3">
+                    <select id="branch-selector" onchange="App.changeBranch(this.value)" class="bg-slate-900/60 border border-slate-800 px-2.5 py-1.5 rounded-xl text-xs text-white focus:outline-none max-w-[120px] md:max-w-none">
                         <option value="b1">Downtown Branch</option>
                         <option value="b2">City Mall Branch</option>
                     </select>
-                    <button onclick="App.syncWithServer()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-medium text-slate-200 border border-slate-700 flex items-center gap-2">
-                        <i class="fa-solid fa-rotate" id="sync-icon"></i> Sync
+                    <button onclick="App.syncWithServer()" class="px-2.5 md:px-3 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-medium text-slate-200 border border-slate-700 flex items-center gap-2">
+                        <i class="fa-solid fa-rotate" id="sync-icon"></i> <span class="hidden sm:inline">Sync</span>
                     </button>
                 </div>
             </header>
 
-            <!-- Dynamic Views Container -->
-            <div id="main-content-area" class="flex-1 overflow-y-auto p-4 md:p-6 pb-20 md:pb-6">
+            <div id="main-content-area" class="flex-1 overflow-y-auto p-4 md:p-6">
                 <!-- Modules load here -->
             </div>
         </main>
     </div>
 
-    <!-- Mobile Navigation -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 glass-panel border-t border-slate-800 flex justify-around p-3 z-40" id="mobile-nav">
-        <!-- Mobile nav links injected via app.js -->
-    </nav>
-
     <!-- Global Modal Overlay -->
     <div id="modal-container" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-darkBg/80 backdrop-blur-sm p-4"></div>
+
+    <!-- Toggle Scripts for Auth Screens and Mobile Sidebar -->
+    <script>
+        function toggleMobileMenu() {
+            const sidebar = document.getElementById('app-sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            if (sidebar && overlay) {
+                sidebar.classList.toggle('-translate-x-full');
+                overlay.classList.toggle('hidden');
+            }
+        }
+
+        function toggleAuthScreen(screen) {
+            const loginScreen = document.getElementById('login-screen-container');
+            const registerScreen = document.getElementById('register-screen-container');
+            
+            if (screen === 'register') {
+                loginScreen.classList.add('hidden');
+                registerScreen.classList.remove('hidden');
+            } else {
+                registerScreen.classList.add('hidden');
+                loginScreen.classList.remove('hidden');
+            }
+        }
+    </script>
+
+    <script>
+       
+    </script>
 
     <!-- Modular Scripts Loading -->
     <script src="./js/api.js"></script>

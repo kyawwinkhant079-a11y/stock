@@ -45,7 +45,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
     // API calls bypass cache or handle offline gracefully
-    if (event.request.url.includes('index.php')) {
+    if (event.request.url.includes('../index.php')) {
         event.respondWith(
             fetch(event.request).catch(() => {
                 return new Response(JSON.stringify({ status: 503, message: "Offline mode: Network request failed." }), {

@@ -56,7 +56,7 @@ const POSModule = {
             </div>
         `;
 
-        await this.loadPOSData();
+        // await this.loadPOSData();
     },
 
     async loadPOSData() {
